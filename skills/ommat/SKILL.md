@@ -12,7 +12,7 @@ This skill holds the pattern and the pitfalls. Every detail lives in the docs li
 ## Install
 
 ```sh
-pip install "ommat @ git+https://github.com/CRSiegfried/ommat@v0.5.0"
+pip install ommat
 ```
 
 The core imports only the standard library.
@@ -162,11 +162,10 @@ The history carries each `t:` value whole, so a binding's values set most of its
 
 ## Using with idia
 
-[idia](https://github.com/CRSiegfried/idia) puts ommat's questions to model providers. Install both from their tags, idia first with the extras for your providers:
+[idia](https://github.com/CRSiegfried/idia) puts ommat's questions to model providers. Install the binding with idia's extras for your providers:
 
 ```sh
-pip install "idia[openai,cloudflare] @ git+https://github.com/CRSiegfried/idia@v0.1.0"
-pip install "ommat[idia] @ git+https://github.com/CRSiegfried/ommat@v0.5.0"
+pip install "ommat[idia]" "idia[openai,cloudflare]"
 ```
 
 - `ommat.bindings.idia.oracle_binding(dispatcher)` makes a binding from an idia `Dispatcher` over one leaf, with its re-ask off and its overflow policy `Fail`, as `idia.provider(name)` builds one. It refuses any other provider, the `cloudflare()` router in `idia.cloudflare` among them: bind Clef and Clairic as two oracles. Bind one per oracle; a design that asks different models names one oracle each.
@@ -174,8 +173,9 @@ pip install "ommat[idia] @ git+https://github.com/CRSiegfried/ommat@v0.5.0"
 - A label source's needs go as one JSON part keyed by their refs, in code-point order, each object inside in the order the binding receives it: a record value's fields in its type's declared order. Key order is part of what the model reads. To send the state shape a provider was measured on, declare it as one record need with its fields in that order and build the binding with `oracle_binding(dispatcher, state="t:state")`, which sends that need's value as the whole part; a label source needing it beside another need, images aside, is `unsupported`.
 - A described `noul` or a `Structured` wording goes only to a provider whose capabilities carry it (`carries_noul_descriptions`, `carries_structured_instructions`); otherwise that question alone is `unsupported` and the source's other questions are sent.
 - A `choice` answer keeps its probabilities only: idia's chosen label is dropped, so where a provider broke a tie the choice helpers abstain.
+- A list extraction where idia places an item nowhere keeps its values with `span` None, and a line `span dropped` names the ref.
 - `oracle_binding` follows idia while idia is 0.x, so it may change in any minor release; it is outside ommat's compatibility promise.
-- For idia itself (providers, credentials, errors), install idia's own skill from [skills/idia](https://github.com/CRSiegfried/idia/tree/v0.1.0/skills/idia).
+- For idia itself (providers, credentials, errors), install idia's own skill from [skills/idia](https://github.com/CRSiegfried/idia/tree/v0.3.0/skills/idia).
 - Walk through a real binding with the tutorial [Decide with real models through idia](https://github.com/CRSiegfried/ommat/blob/v0.5.0/docs/tutorials/decide-with-idia.md), and write one of your own with the how-to [Add a source](https://github.com/CRSiegfried/ommat/blob/v0.5.0/docs/how-to/add-a-source.md).
 
 ## Details

@@ -13,13 +13,11 @@ It uses the street-reports design from the ommat repository:
 
 ## Install
 
-idia and ommat's binding to it are installed from their git tags until both are on a
-package index. idia's `openai` and `cloudflare` extras bring the clients the two models
-need:
+Install ommat's binding to idia, and idia with its `openai` and `cloudflare` extras, which
+bring the clients the two models need:
 
 ```sh
-pip install "idia[openai,cloudflare] @ git+https://github.com/CRSiegfried/idia@v0.2.0"
-pip install "ommat[idia] @ git+https://github.com/CRSiegfried/ommat@v0.4.0"
+pip install "ommat[idia]" "idia[openai,cloudflare]"
 ```
 
 Each model reads its credentials from the environment. Set `OPENAI_API_KEY` for OpenAI's

@@ -17,10 +17,8 @@ ommat is a Python decision engine for workflows that put many small, closed ques
 ## Install
 
 ```sh
-pip install "ommat @ git+https://github.com/CRSiegfried/ommat@v0.5.0"
+pip install ommat
 ```
-
-It installs from its git tag until it is on a package index.
 
 ## A first decision
 
@@ -154,11 +152,10 @@ It doesn't fit when:
 
 ## Real models
 
-[idia](https://github.com/CRSiegfried/idia) puts the questions to judgement-model providers, and `ommat[idia]` ships the binding. idia isn't on a package index yet either, so install it from its tag first:
+[idia](https://github.com/CRSiegfried/idia) puts the questions to judgement-model providers, and `ommat[idia]` ships the binding. Install it with idia's extras for your providers:
 
 ```sh
-pip install "idia[openai,cloudflare] @ git+https://github.com/CRSiegfried/idia@v0.2.0"
-pip install "ommat[idia] @ git+https://github.com/CRSiegfried/ommat@v0.5.0"
+pip install "ommat[idia]" "idia[openai,cloudflare]"
 ```
 
 The tutorial [Decide with real models through idia](docs/tutorials/decide-with-idia.md) covers the rest. A binding of your own is a plain async function, as [Add a source](docs/how-to/add-a-source.md) shows.

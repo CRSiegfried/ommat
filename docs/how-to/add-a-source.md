@@ -333,8 +333,7 @@ before the event loop runs, since building it imports its runtime, which takes s
 the leaf's worker. Under pip, torch comes from PyPI, the large GPU wheel on Linux.
 
 ```sh
-pip install "idia[gliner] @ git+https://github.com/CRSiegfried/idia@v0.2.0"
-pip install "ommat[idia] @ git+https://github.com/CRSiegfried/ommat@v0.4.0"
+pip install "ommat[idia]" "idia[gliner]"
 ```
 
 `idia_run.py` loads any leaf so, and runs over idia's scripted leaf so the example needs no

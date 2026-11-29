@@ -6,6 +6,9 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
 
 ### Changed
 
+- The `idia` extra takes idia 0.3 from PyPI, `idia>=0.3,<0.4`, where it took idia 0.2 from its git tag. ommat and idia install from PyPI, as `pip install "ommat[idia]" "idia[openai,cloudflare]"`.
+- `oracle_binding` drops a list extraction's span, keeping its values, when idia places an item nowhere, as idia 0.3 may for an item that repeats in the text, with a line `<source>: span dropped <ref>: an item placed nowhere in the text`. A fault idia 0.3 raises under its new rule `reported_invalid` is `invalid-answer` with a line naming the rule, as any fault is.
+
 - The kind of model that answers a closed question with probabilities instead of prose is called a judgement model, not a decision model, in the package description, keywords and docstrings.
 
 ## [0.5.0] - 2026-11-27
