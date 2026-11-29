@@ -601,6 +601,24 @@ def test_a_list_extraction_has_one_pair_per_item() -> None:
     assert result.values["q:r/x"]["span"] == [[12, 19], [59, 70]]
 
 
+def test_a_list_span_with_an_item_placed_nowhere_is_dropped_with_a_line() -> None:
+    spans = (Span(part=0, start=12, end=19), None)
+    answer = ExtractionAnswer(value=("Elm Row", "Elm Row"), span=spans)
+    result = reading(answer, extraction(is_list=True))
+    assert result.values["q:r/x"]["value"] == ["Elm Row", "Elm Row"]
+    assert result.values["q:r/x"]["span"] is None
+    assert result.warnings == ("r: span dropped q:r/x: an item placed nowhere in the text",)
+
+
+def test_a_list_span_into_another_part_is_invalid_answer_even_beside_an_item_placed_nowhere() -> (
+    None
+):
+    spans = (Span(part=1, start=0, end=3), None)
+    answer = ExtractionAnswer(value=("Elm", "Elm"), span=spans)
+    result = reading(answer, extraction(is_list=True))
+    assert code(result, "q:r/x") == "invalid-answer"
+
+
 def test_a_temporal_extraction_is_written_in_ommats_grammar() -> None:
     answer = ExtractionAnswer(value=datetime.time(21, 0), guess=None, p_null=0.04)
     result = reading(answer, extraction(ValueType.time))

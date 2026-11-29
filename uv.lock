@@ -229,8 +229,12 @@ wheels = [
 
 [[package]]
 name = "idia"
-version = "0.2.0"
-source = { git = "https://github.com/CRSiegfried/idia?tag=v0.2.0#2715d23cf5c6fbe89ab49a6052de4209919bfc87" }
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/21/74/003c16c87e495ad72696f87c42dd000428ae602a900a901c604c51763b6a/idia-0.3.0.tar.gz", hash = "sha256:985ac4ff786e97dcdd3ee4e9520f76bdb4579f8b34a394071be75e596a5238fd", size = 729086, upload-time = "2026-11-29T12:53:22.911Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4c/18/621a39828d063d7aeb84f4efde97ccb251e0c37309ff62c6914a044d0ab5/idia-0.3.0-py3-none-any.whl", hash = "sha256:8629221baf2bc55cdd98b905348fa5baf7b4ea50e8fafa3ae5cf8364a1ccb96f", size = 159244, upload-time = "2026-11-29T12:53:21.178Z" },
+]
 
 [package.optional-dependencies]
 cloudflare = [
@@ -415,14 +419,14 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "idia", marker = "extra == 'idia'", git = "https://github.com/CRSiegfried/idia?tag=v0.2.0" },
+    { name = "idia", marker = "extra == 'idia'", specifier = ">=0.3,<0.4" },
     { name = "pydantic-ai-slim", marker = "extra == 'pydantic-ai'", specifier = ">=2.49" },
 ]
 provides-extras = ["idia", "pydantic-ai"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "idia", extras = ["openai", "cloudflare"], git = "https://github.com/CRSiegfried/idia?tag=v0.2.0" },
+    { name = "idia", extras = ["openai", "cloudflare"] },
     { name = "pyright", specifier = ">=1.1.400" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-cov", specifier = ">=6" },

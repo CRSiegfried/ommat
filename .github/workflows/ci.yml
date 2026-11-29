@@ -2,8 +2,7 @@
 # subjects on pushes to main.
 # Actions are pinned to full commit SHAs; Dependabot keeps them current.
 #
-# The idia extra resolves through [tool.uv.sources] to idia's release tag v0.2.0 on GitHub,
-# which uv fetches at the sync. Each job checks this repository out at ommat/. No job makes a
+# The idia extra resolves from PyPI, at the version uv.lock pins. Each job checks this repository out at ommat/. No job makes a
 # live call.
 name: ci
 

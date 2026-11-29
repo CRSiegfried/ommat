@@ -24,7 +24,7 @@ uv run pytest -m slow
 
 These are CI's steps in CI's order. CI runs them on Linux, macOS and Windows; a change that touches event loops, sockets, file paths or line endings needs the Windows legs green before it is ready for review.
 
-To work against a checkout of idia beside this one, at `../idia`, install it over the tag and keep `uv run` from syncing it back:
+To work against a checkout of idia beside this one, at `../idia`, install it over the locked version and keep `uv run` from syncing it back:
 
 ```sh
 git clone https://github.com/CRSiegfried/idia.git ../idia
@@ -33,7 +33,7 @@ uv pip install -e ../idia
 export UV_NO_SYNC=1
 ```
 
-With `UV_NO_SYNC` set, `uv run` uses the environment as it stands; unset it, or run `uv sync --all-extras`, to return to the tag.
+With `UV_NO_SYNC` set, `uv run` uses the environment as it stands; unset it, or run `uv sync --all-extras`, to return to the locked version.
 
 CI runs the same checks on Python 3.11–3.14 on Linux, macOS and Windows. On pushes to main it also runs `scripts/check_subjects.py`, which checks that commit subjects describe library changes.
 

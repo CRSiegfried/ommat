@@ -1,9 +1,8 @@
 """The binding to idia: an oracle binding that puts a batch's questions to a provider through
 an idia ``Dispatcher`` over one leaf.
 
-Install it with the ``idia`` extra, after idia with the extras for its providers,
-as the README shows:
-``pip install "ommat[idia] @ git+https://github.com/CRSiegfried/ommat@v0.4.0"``.
+Install it with the ``idia`` extra, beside idia with the extras for its providers,
+as the README shows: ``pip install "ommat[idia]" "idia[openai,cloudflare]"``.
 ``import ommat`` never imports it. Each oracle names one leaf, so a design that asks label kinds and
 extractions of different models binds one dispatcher per oracle.
 
@@ -345,8 +344,13 @@ def _value(sid: str, ref: str, answer: idia.Answer, lines: list[str]) -> object:
         return {"yes": answer.probability, "no": idia.noul_complement(answer.probability)}
     if isinstance(answer, idia.ExtractionAnswer):
         try:
+            span = _spans(answer.span)
+            if isinstance(answer.span, tuple) and None in answer.span:
+                lines.append(f"{sid}: span dropped {ref}: an item placed nowhere in the text")
+                # spec: The idia binding: a list's span with an item placed nowhere is dropped
+                span = None
             return extraction_value(
-                answer.value, answer.guess, answer.p_null, answer.confidence, _spans(answer.span)
+                answer.value, answer.guess, answer.p_null, answer.confidence, span
             )
         except ValueError as unwritable:
             lines.append(f"{sid}: invalid-answer {ref}: {unwritable}")
@@ -355,12 +359,13 @@ def _value(sid: str, ref: str, answer: idia.Answer, lines: list[str]) -> object:
     return dict(cast(idia.LabelAnswer, answer).probabilities)
 
 
-def _spans(span: idia.Span | tuple[idia.Span, ...] | None) -> object:
-    """The span as offsets into the text, the state's part 0."""
+def _spans(span: idia.Span | tuple[idia.Span | None, ...] | None) -> object:
+    """The span as offsets into the text, the state's part 0, a list item placed nowhere as
+    ``None``."""
     if span is None:
         return None
     if isinstance(span, tuple):
-        return [_pair(s) for s in span]
+        return [None if s is None else _pair(s) for s in span]
     return _pair(span)
 
 
