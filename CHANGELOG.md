@@ -4,12 +4,14 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-29
+
 ### Changed
 
 - The `idia` extra takes idia 0.3 from PyPI, `idia>=0.3,<0.4`, where it took idia 0.2 from its git tag. ommat and idia install from PyPI, as `pip install "ommat[idia]" "idia[openai,cloudflare]"`.
 - `oracle_binding` drops a list extraction's span, keeping its values, when idia places an item nowhere, as idia 0.3 may for an item that repeats in the text, with a line `<source>: span dropped <ref>: an item placed nowhere in the text`. A fault idia 0.3 raises under its new rule `reported_invalid` is `invalid-answer` with a line naming the rule, as any fault is.
-
 - The kind of model that answers a closed question with probabilities instead of prose is called a judgement model, not a decision model, in the package description, keywords and docstrings.
+- The README as the package's metadata carries it, the PyPI project page, points each relative link at the file on GitHub and each image at the raw file, both at the release's tag.
 
 ## [0.5.0] - 2026-11-27
 
@@ -261,7 +263,8 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
 - `load` refuses decision tables, policy tables, data rules, plan declarations, candidate sets, candidate-valued label sets and grounded declarations.
 - No state carries from one turn to the next.
 
-[Unreleased]: https://github.com/CRSiegfried/ommat/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/CRSiegfried/ommat/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/CRSiegfried/ommat/releases/tag/v0.5.1
 [0.5.0]: https://github.com/CRSiegfried/ommat/releases/tag/v0.5.0
 [0.4.0]: https://github.com/CRSiegfried/ommat/releases/tag/v0.4.0
 [0.3.0]: https://github.com/CRSiegfried/jurat/compare/v0.2.0...v0.3.0
