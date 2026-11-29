@@ -179,7 +179,7 @@ These are the quickstart's three turns. The page holds the records whole, user t
 - [Decide with real models through idia](docs/tutorials/decide-with-idia.md): bind a design to providers.
 - How-tos: [add a source](docs/how-to/add-a-source.md), [gate a source on an earlier estimate](docs/how-to/gate-a-source.md), [read a record](docs/how-to/read-a-record.md), [hand off a turn](docs/how-to/hand-off-a-turn.md) to a generative model, [combine designs](docs/how-to/combine-designs.md) and [lay out a design module](docs/how-to/lay-out-a-design.md).
 - [The spec](docs/spec/README.md): the normative description, including [evals from recorded turns](docs/spec/README.md#evaluation) and [designs as TOML](docs/spec/README.md#the-authoring-reader).
-- [skills/ommat](skills/ommat/SKILL.md): a skill for coding agents. For Claude Code, from a clone at v0.5.0: `cp -r skills/ommat ~/.claude/skills/`.
+- [skills/ommat](skills/ommat/SKILL.md): a skill for coding agents. For Claude Code, from a clone at v0.5.1: `cp -r skills/ommat ~/.claude/skills/`.
 - [CHANGELOG.md](CHANGELOG.md): each release.
 
 ## Status
