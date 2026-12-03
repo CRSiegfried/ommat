@@ -536,13 +536,16 @@ class _Loader:
             if not found:
                 names = (u.owner, u.ref) if u.owner else (u.ref,)
                 self.fail(3, names, f"{u.where} names {_q(u.ref)}, which has no provider")
-            elif u.role in ("label-set", "grounding") and u.parsed.level in ("t", "d"):
-                if u.parsed.candidate is not None or u.parsed.fields or not self.is_set(u.ref):
-                    self.fail(
-                        3,
-                        (u.owner, u.ref),
-                        f"{u.where} names {_q(u.ref)}, which is not a candidate set",
-                    )
+            elif (
+                u.role in ("label-set", "grounding")
+                and u.parsed.level in ("t", "d")
+                and (u.parsed.candidate is not None or u.parsed.fields or not self.is_set(u.ref))
+            ):
+                self.fail(
+                    3,
+                    (u.owner, u.ref),
+                    f"{u.where} names {_q(u.ref)}, which is not a candidate set",
+                )
         per_candidate = _per_candidate_refs(self.d)
         for gname, group in self.d.groups.items():
             refs = [r for r in group.refs if _parsed(r) is not None]
