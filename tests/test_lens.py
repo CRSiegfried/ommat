@@ -517,6 +517,150 @@ def test_a_design_alone_opens_on_gravity_with_its_summary(tmp_path: Path) -> Non
 
 
 @needs_node
+def test_turn_leads_with_what_happened(tmp_path: Path, turns: dict[str, bytes]) -> None:
+    """Under the verdict and before what the turn was given, Turn says what happened: a record
+    decision's set fields one to a line, the decision's JSON folded; each tool source a gate let
+    run, with the gate's value and what it was given; each one held back and what held it; the
+    tool sources with no gate; and how much was asked."""
+    shown = _run(
+        page(turns, [DESIGN]),
+        tmp_path,
+        """(() => {
+          const out = {}, host = () => document.getElementById("vTurn").innerHTML;
+          S.view = "turn"; S.turn = at("decided.json"); drawView(); out.decided = strip(host());
+          S.turn = at("undecided.json"); drawView(); out.undecided = strip(host());
+          const t = curTurn(), X = ixOf(t.design.outline), d = t.outline.decision;
+          t.outline.decision = Object.assign({}, d, {holds: "value", value: {route: "email",
+            email: {kind: "done", reply: {text: "Found 25 emails from today. Showing the newest.",
+            count: 25}}, calendar: null}});
+          out.fields = strip(whatHappenedHTML(t, X));
+          out.folded = verdictHTML(t, X, false, true);
+          t.outline.decision = d;
+          return out; })()""",
+    )
+    decided = shown["decided"]
+    assert decided.index("What happened") < decided.index("The turn was given")
+    assert decided.index("Decided") < decided.index("What happened")
+    assert "What happenedgivensubject “Server down”body “Nothing loads since 9.”did" in decided
+    assert "desk → t:ticket round 2, because d:urgency was yes, with t:state.subject" in decided
+    assert "held back" not in decided
+    assert "2 answers from 1 question source over 2 rounds" in decided
+    und = shown["undecided"]
+    assert "held backdesk runs when d:urgency is yes; this turn d:urgency was" in und
+    assert "did" not in und.split("What happened")[1].split("held back")[0]
+    fields = shown["fields"]
+    assert "route email" in fields
+    assert "email.kind done" in fields
+    assert "email.reply.text “Found 25 emails from today. Showing the newest.”" in fields
+    assert "email.reply.count 25" in fields
+    assert "calendar" not in fields  # a null field is left out
+    assert "<summary>the decision as JSON</summary>" in shown["folded"]
+
+
+@needs_node
+def test_with_no_policy_the_reader_names_the_result(tmp_path: Path) -> None:
+    """A record that names no policy has no decision, so What happened offers the rules no other
+    rule reads, and any ref a link names, as the entry the reader acts on; the one named is
+    shown field by field and kept in the link as ``res``. With bounds, it lists the checks the
+    turn's entries cleared, closest first."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => {
+          globalThis.location = {hash: ""}; globalThis.history = {replaceState: (x, y, h) =>
+            { location.hash = h; }};
+          const out = {}, text = () => strip(document.getElementById("vTurn").innerHTML);
+          S.view = "turn"; S.turn = 0; S.res = null; drawView(); out.none = text();
+          writeHash(); out.unpicked = location.hash; out.inferred = S.res;
+          const views = document.getElementById("views");
+          views.listeners.change.forEach((f) => f({target: {id: "resPick", value: "d:act"}}));
+          out.named = text(); out.hash = location.hash;
+          S.res = null; readHash(); out.read = S.res;
+          location.hash = "#view=turn&turn=0&res=d:nothing"; readHash(); drawView();
+          out.missing = text();
+          const t = curTurn(), e = t.idx.all.find((x) => x.ref === "q:urgent");
+          const was = e.bounds;
+          e.bounds = [{role: "bar", param: "urgent/bar", bound: 0.6, by: "urgency", key: null,
+            measure: "p(yes)", measured: 0.9, distance: 0.3, side: "clear", per_label: null},
+            {role: "bar", param: "urgent/low", bound: 0.8, by: "urgency", key: null,
+            measure: "p(yes)", measured: 0.9, distance: 0.1, side: "clear", per_label: null},
+            {role: "bar", param: "urgent/high", bound: 0.95, by: "urgency", key: null,
+            measure: "p(yes)", measured: 0.9, distance: -0.05, side: "short", per_label: null}];
+          out.checks = strip(whatHappenedHTML(t, ixOf(t.design.outline)));
+          e.bounds = was;
+          return out; })()""",
+    )
+    assert "the entry you act on choose…d:act (inferred: largest upstream)" in shown["none"]
+    assert "read by no other rule" not in shown["none"]  # an optgroup label, not text
+    assert "escalate" in shown["none"].split("The turn was given")[0]
+    assert "res" not in shown["unpicked"]  # inferred, not picked
+    assert shown["inferred"] is None
+    named = shown["named"].split("The turn was given")[0]
+    assert "escalate" in named
+    assert "inferred" not in named
+    assert "res=d%3Aact" in shown["hash"] or "res=d:act" in shown["hash"]
+    assert shown["read"] == "d:act"
+    assert "d:nothing has no entry in this turn" in shown["missing"]
+    checks = shown["checks"]
+    assert "checks cleared · closest first" in checks
+    low, bar = checks.index("cleared urgent/low 0.8 by 0.1"), checks.index("cleared urgent/bar")
+    assert low < bar
+    assert "urgent/high" not in checks  # short of its bound: not a check cleared
+
+
+@needs_node
+def test_with_no_policy_the_result_is_inferred_and_said(tmp_path: Path) -> None:
+    """Unpicked, the result is the rule no other rule reads, with an entry in the turn, that has
+    the most distinct nodes upstream over the design's edges, ties to the first ref; its prose
+    string leaves are its result text, and a value whose top-level members are mostly null says
+    how many are unset, naming them when 8 or fewer. Given opens with the state's top-level
+    text, and is left out when the state holds none."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => {
+          const out = {}, t = cur().turns[0], D0 = t.design.outline, e = t.idx.all.find((x) =>
+            x.ref === "d:act"), wh = () => strip(whatHappenedHTML(t, ixOf(t.design.outline)));
+          const pick = (edges) => { t.design.outline = Object.assign({}, D0, {edges});
+            const m = wh().match(/(d:[a-z]+) \\(inferred/); return m && m[1]; };
+          S.res = null;
+          out.wider = pick([{from: "state", to: "source:ask"}, {from: "source:ask",
+            to: "rule:urgency"}]);
+          out.tie = pick([]);
+          t.design.outline = D0;
+          const v = e.value;
+          e.value = {reply: {text: "Escalated to the on-call desk."}, code: "no-space-but-long",
+            short: "on call", a: null, b: null, c: null, d: null};
+          out.said = wh();
+          e.value = Object.fromEntries([["set", 1]].concat("abcdefghi".split("").map((k) =>
+            [k, null])));
+          out.many = wh();
+          e.value = {a: 1, b: "x", c: null, d: null, f: 2};
+          out.few = wh();
+          e.value = v;
+          const st = t.outline.state.value;
+          out.given = wh();
+          t.outline.state.value = {earlier: [], n: 3}; out.none = wh();
+          t.outline.state.value = st;
+          return out; })()""",
+    )
+    assert shown["wider"] == "d:urgency"  # two upstream against none
+    assert shown["tie"] == "d:act"  # no edges: a tie, to the first ref
+    said = shown["said"]
+    assert "result textreply.text “Escalated to the on-call desk.”" in said
+    assert "“no-space-but-long”" not in said
+    assert "“on call”" not in said
+    assert "4 of 7 members unset: a, b, c, d" in said
+    assert "9 of 10 members unset" in shown["many"]
+    assert "unset:" not in shown["many"]  # more than 8: counted, not named
+    assert "unset" not in shown["few"]  # 2 of 5: not mostly null
+    assert shown["given"].startswith("What happenedgivensubject “Server down”body “Nothing loads")
+    assert "given" not in shown["none"]
+
+
+@needs_node
 def test_an_entry_is_marked_by_its_nearest_bound(tmp_path: Path, turns: dict[str, bytes]) -> None:
     shown = _run(
         page(turns, DESIGNS),

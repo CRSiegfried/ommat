@@ -4,6 +4,16 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- The lens's Turn view opens with the verdict and a What happened section, before what the turn was given. The section shows:
+  - the turn's given text;
+  - the result: the policy's decision, or for a record naming no policy, an entry the reader picks. It defaults to the end rule with the largest upstream, and the pick is kept in the link as `res`;
+  - the result's prose and its unset members;
+  - the tool sources asked and held back, each with the rule that decided it;
+  - the bounds cleared, closest first;
+  - the ungated tool sources and the answer counts.
+
 ## [0.5.1] - 2026-11-29
 
 ### Changed

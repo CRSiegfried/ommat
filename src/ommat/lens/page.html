@@ -127,6 +127,7 @@ nav.tabs button[aria-selected="true"] { border-color: var(--ink); box-shadow: in
 .tally[aria-pressed="true"] { border-color: var(--ink); background: var(--wash); }
 .rowbtn { text-align: left; padding: 0; text-decoration: underline; text-decoration-color: var(--border); max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
 .dv table.turns td { overflow-wrap: anywhere; }
+.dv .turnv .wh .whd div, .dv .turnv .wh .whl { margin: 2px 0 2px 12px; } .dv .turnv .wh .wk { color: var(--ink2); margin-right: 6px; }
 .dv .turnv table.rows { display: block; overflow-x: auto; max-width: 100%; } /* a wide table scrolls, the page does not */
 .dv .rr.matched { border-left-color: var(--good); border-left-style: dashed; }
 .dv .rr.not-matched, .dv .rr.untested { color: var(--ink2); }
@@ -516,7 +517,7 @@ function briefFull(e) {
 }
 
 /* ---------- state ---------- */
-const S = {set: 0, design: 0, turn: null, view: null, allTurns: false, tally: null}; // view null: the default view
+const S = {set: 0, design: 0, turn: null, view: null, allTurns: false, tally: null, res: null}; // res: the ref a reader names as the result // view null: the default view
 let lastHash = null; // the hash last written or read: back and forward replay any other
 const sets = (DATA.sets || []).map(prepareSet);
 let theme = 'auto';
@@ -729,8 +730,9 @@ function drawTurnView() {
   if (!t) { host.innerHTML = `<div class="turnv"><h2 class="vh">Pick a turn</h2>${allTurnsHTML(true)}</div>`; return; }
   const T = t.outline, D = t.design ? t.design.outline : null, X = D ? ixOf(D) : null, R = T.review, d = T.decision;
   SAID = new Set();
-  let h = `<div class="turnv">${s.turns.length > 1 ? allTurnsHTML(S.allTurns) : ''}${givenHTML(T)}`;
-  h += verdictHTML(t, X, false);
+  // what was decided and what the turn did lead; what it was given follows
+  const wh = whatHappenedHTML(t, X);
+  let h = `<div class="turnv">${s.turns.length > 1 ? allTurnsHTML(S.allTurns) : ''}${verdictHTML(t, X, false, !!wh)}${wh}${givenHTML(T)}`;
   if (!t.design) h += `<p class="warnline">No design in this set pairs with this record, by its design hash or by name, so the lens cannot say which sources were asked or which rows matched, and Gravity has nothing to draw. What the record holds is below, round by round.</p>`;
   else if (!R) h += `<p class="warnline">This record's outline was made without its design, so it cannot say which sources were asked or which rows matched. What the record holds is below, round by round.</p>`;
   // 2. how it was decided: the tables the turn ran
@@ -791,7 +793,7 @@ function drawTurnView() {
 }
 // What was decided, in plain words: the decision and the row that gave it; undecided, its marker, the root the lineage rests
 // on and, when it lies on the lineage, the bound the outline's summary names. Turn opens with it and Gravity's turn panel says it, so the two cannot differ.
-function verdictHTML(t, X, tests = true) {
+function verdictHTML(t, X, tests = true, fold = false) {
   const T = t.outline, d = T.decision;
   if (t.sum.free) return statusHTML(t, X);
   if (d && d.holds === 'value') {
@@ -799,7 +801,7 @@ function verdictHTML(t, X, tests = true) {
     const tb = T.review && (T.review.tables || []).find(x => x.policy), row = tb && tb.rows.find(r => r.chosen);
     return `<h2 class="vh">${decIcon('decided')} Decided ${v.length <= 80 ? `<span class="mono">${esc(v)}</span>` : ''}</h2>`
       + (row ? `<div class="lede">Row ${esc(row.n)} of ${tRef(X, d.ref)} gave it${tests ? ':' + testsHTML(X, t, row) : '.'}</div>` : `<p class="lede">${tRef(X, d.ref)} holds the decision.</p>`)
-      + (v.length > 80 ? `<pre class="val">${esc(whole(d.value))}</pre>` : '');
+      + (v.length <= 80 ? '' : fold ? `<details class="rules"><summary>the decision as JSON</summary><pre class="val">${esc(whole(d.value))}</pre></details>` : `<pre class="val">${esc(whole(d.value))}</pre>`);
   }
   if (!d) return `<h2 class="vh">${decIcon('none')} No decision</h2><p class="lede">${esc(T.status_reason || 'the record holds no entry at the policy')}</p>`;
   let h = `<h2 class="vh">${decIcon(t.sum.dkind)} Undecided</h2><p class="lede">${tRef(X, d.ref)} is ${esc(plainMarker(d.marker))}.</p>`;
@@ -809,6 +811,87 @@ function verdictHTML(t, X, tests = true) {
   const bs = T.summary_nearest && T.summary_nearest.on_lineage === true ? boundSentence(t) : ''; // a bound off the lineage does not explain it
   if (bs) h += `<p>${bs}</p>`;
   return h;
+}
+// The count of distinct nodes reachable backward over a design's edges from each node, worked out once per design.
+const UPSTREAM = new WeakMap();
+function upstreamOf(D, id) {
+  if (!UPSTREAM.has(D)) {
+    const into = new Map(), memo = new Map();
+    for (const e of D.edges || []) { if (!into.has(e.to)) into.set(e.to, []); into.get(e.to).push(e.from); }
+    UPSTREAM.set(D, n => { if (!memo.has(n)) { const seen = new Set(), st = [n]; while (st.length) for (const f of into.get(st.pop()) || []) if (!seen.has(f)) { seen.add(f); st.push(f); } memo.set(n, seen.size); } return memo.get(n); });
+  }
+  return UPSTREAM.get(D)(id);
+}
+// Prose: a string leaf with a space in it and more than 12 characters, by its path; a value that is a string has path ''.
+function proseLeaves(v, pre = '', out = []) {
+  if (typeof v === 'string') { if (v.length > 12 && v.includes(' ')) out.push([pre, v]); }
+  else if (Array.isArray(v)) v.forEach((x, i) => proseLeaves(x, `${pre}[${i}]`, out));
+  else if (v && typeof v === 'object') for (const k of Object.keys(v)) proseLeaves(v[k], pre ? pre + '.' + k : k, out);
+  return out;
+}
+const saidLine = ([at, v]) => `<div>${at ? `<span class="mono wk">${esc(at)}</span> ` : ''}<span class="q">“${esc(cut(v, 400))}”</span></div>`;
+// What the turn did, forward, from the record alone: the state's top-level text; the decision's set fields one to a line,
+// or with no policy the result the reader names, else the inferred one, its prose and its unset members; each tool source
+// a gate let run, with the gate and what it was given; each one a gate held back, and what held it; the tool sources that
+// run on every turn; and how much was asked. It names no reason a record does not hold.
+function whatHappenedHTML(t, X) {
+  const T = t.outline, R = T.review, d = T.decision, st = T.state;
+  let h = '';
+  // given: the state's top-level string leaves, or the state itself when it is a string
+  const sv = st && st.holds === 'value' ? st.value : null;
+  const given = typeof sv === 'string' ? [['', sv]] : sv && typeof sv === 'object' && !Array.isArray(sv) ? Object.entries(sv).filter(x => typeof x[1] === 'string') : [];
+  if (given.length) h += `<div class="kk rhead">given</div><div class="whd">${given.map(saidLine).join('')}</div>`;
+  const fields = v => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return `<div>${v != null && typeof v === 'string' && v.length > 40 ? `<span class="q">“${esc(cut(v, 400))}”</span>` : `<span class="mono">${esc(v == null ? NONE : typeof v === 'string' ? v : enc(v))}</span>`}</div>`;
+    const rows = [], walk = (o, pre) => {
+      for (const k of Object.keys(o)) {
+        const v = o[k], at = pre ? pre + '.' + k : k;
+        if (v === null || v === undefined) continue;
+        if (typeof v === 'object' && !Array.isArray(v)) walk(v, at);
+        else rows.push(`<div><span class="mono wk">${esc(at)}</span> ${typeof v === 'string' && v.length > 40 ? `<span class="q">“${esc(cut(v, 400))}”</span>` : `<span class="mono">${esc(typeof v === 'string' ? v : enc(v))}</span>`}</div>`);
+      }
+    };
+    walk(v, '');
+    return rows.join('');
+  };
+  if (d && d.holds === 'value' && d.value && typeof d.value === 'object' && !Array.isArray(d.value)) h += `<div class="kk rhead">decided</div><div class="whd">${fields(d.value)}</div>`;
+  else if (!d && t.design) {
+    // No policy: the reader names the entry they act on. The rules no other rule reads are offered first; any rule may be named.
+    const D = t.design.outline, read = new Set((D.edges || []).map(e => e.from)), rules = (D.nodes || []).filter(n => n.kind === 'rule' && (n.refs || [])[0]);
+    const endN = rules.filter(n => !read.has(n.id) && entryAt(t, n.refs[0])), ends = endN.map(n => n.refs[0]);
+    // Unnamed, the result is inferred: the end with the largest upstream, ties to the first ref in string order. The link keeps only a pick.
+    const top = T.policy == null && !S.res && endN.length ? endN.map(n => [upstreamOf(D, n.id), n.refs[0]]).sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? -1 : 1))[0][1] : null;
+    const res = S.res || top, e = res ? entryAt(t, res) : null;
+    const opt = r => `<option value="${esc(r)}"${r === res ? ' selected' : ''}>${esc(r)}${r === top ? ' (inferred: largest upstream)' : ''}</option>`;
+    h += `<div class="kk rhead">result</div><div class="whl"><label>the entry you act on <select id="resPick"><option value="">choose…</option><optgroup label="read by no other rule">${ends.map(opt).join('')}</optgroup>${S.res && !ends.includes(S.res) ? opt(S.res) : ''}</select></label></div>`;
+    if (res && !e) h += `<div class="whl empty">${esc(res)} has no entry in this turn</div>`;
+    else if (e && e.holds !== 'value') h += `<div class="whl">${valueCell(e)}</div>`;
+    else if (e) {
+      const v = e.value, said = proseLeaves(v);
+      h += `<div class="whd">${fields(v)}</div>`;
+      if (said.length) h += `<div class="kk rhead">result text</div><div class="whd">${said.map(saidLine).join('')}</div>`;
+      // unset: at least 2 top-level members null, more null than set, and one set
+      const ks = v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v) : [], unset = ks.filter(k => v[k] == null);
+      if (unset.length >= 2 && unset.length * 2 > ks.length && unset.length < ks.length) h += `<div class="whl empty">${unset.length} of ${ks.length} members unset${unset.length <= 8 ? ': ' + unset.map(esc).join(', ') : ''}</div>`;
+    }
+  }
+  if (R) {
+    const tools = R.sources.filter(isTool), gated = sx => !!(sx.requirement || sx.when);
+    const did = tools.filter(sx => sx.outcome === 'asked' && gated(sx)), held = tools.filter(sx => sx.outcome === 'not asked');
+    const always = tools.filter(sx => sx.outcome === 'asked' && !gated(sx)), refs = sx => sx.refs.map(r => tRef(X, r)).join(', ');
+    if (did.length) h += `<div class="kk rhead">did</div>` + did.map(sx => {
+      const n = X && X.N['source:' + sx.source], ins = n ? (n.needs || []).filter(r => !(sx.requirement && r === sx.requirement.ref) && r !== n.grounded) : [];
+      const why = sx.requirement ? `because ${tRef(X, sx.requirement.ref)} was ${valueCell(entryAt(t, sx.requirement.ref))}` : 'because its function when held';
+      return `<div class="whl">${chipFor(X, 'source:' + sx.source, sx.source)} → ${refs(sx)} <span class="empty">round ${esc(sx.round)}</span>, ${why}${ins.length ? `, with ${ins.map(r => `${tRef(X, r)} = ${valueCell(entryOf(t, r))}`).join(', ')}` : ''}</div>`;
+    }).join('');
+    if (held.length) h += `<div class="kk rhead">held back</div>` + held.map(sx => `<div class="whl">${notAskedLine(X, t, sx)}</div>`).join('');
+    const cleared = [].concat(...t.idx.all.map(boundRows)).filter(b => b.side === 'clear' && typeof b.distance === 'number').sort((a, b) => a.distance - b.distance);
+    if (cleared.length) h += `<div class="kk rhead">checks cleared <span class="empty">· closest first</span></div>` + cleared.map(b => `<div class="whl">${tRef(X, b.e.ref)} <span class="empty">${esc(b.by || '')}:</span> ${esc(b.measure || 'measured')} ${esc(num(b.measured))} cleared ${tRef(X, b.param)} ${esc(num(b.bound))} by ${esc(num(b.distance))}</div>`).join('');
+    if (always.length) h += `<div class="kk rhead">read on every turn</div><div class="whl">${always.map(sx => `${chipFor(X, 'source:' + sx.source, sx.source)} <span class="empty">r${esc(sx.round)}</span>`).join(' ')}</div>`;
+    const asked = R.sources.filter(sx => !isTool(sx) && sx.outcome === 'asked'), qs = asked.reduce((k, sx) => k + sx.entries.length, 0);
+    if (asked.length) h += `<p class="empty">${plural(qs, 'answer')} from ${plural(asked.length, 'question source')} over ${plural(roundsRun(T), 'round')}; each is under Asked and answered.</p>`;
+  }
+  return h ? `<section class="wh"><h3>What happened</h3>${h}</section>` : '';
 }
 // A turn whose record names no policy, said by its status: a broken entry and its marker, the cause that ended it, or the
 // rounds it finished in. The rest of Turn says what ran.
@@ -2338,6 +2421,7 @@ function writeHash(push) {
     if (sets.length > 1 || cur().name) h.set('set', cur().name || String(S.set));
     if (S.turn !== null) h.set('turn', String(S.turn));
     else if (cur().designs.length) h.set('design', String(S.design));
+    if (S.res) h.set('res', S.res);
     if (theme !== 'auto') h.set('theme', theme);
     if (!GV.mode3) h.set('g3', '0');
     if (GV.sel) h.set('gsel', GV.sel);
@@ -2402,6 +2486,7 @@ $('theme').addEventListener('click', () => {
 $('copy').addEventListener('click', () => { writeHash(); const b = $('copy'); let h = ''; try { h = location.href; } catch (e) { /* no location */ } b.dataset.copy = h; b.dataset.what = 'link'; copyHash(b); });
 for (const v of VIEWS) $('tab-' + v).addEventListener('click', () => showView(v));
 $('views').addEventListener('click', viewsClick);
+$('views').addEventListener('change', ev => { if (ev.target && ev.target.id === 'resPick') { S.res = ev.target.value || null; writeHash(); drawTurnView(); } });
 $('views').addEventListener('toggle', ev => { if (ev.target && ev.target.id === 'allturns') S.allTurns = ev.target.open; }, true);
 document.addEventListener('click', ev => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-copy]') : null; if (b) { ev.preventDefault(); copyHash(b); } });
 // A single-key shortcut acts only on the canvas or with no control focused; a button, link, menu, field or fold keeps its keys.
@@ -2432,10 +2517,11 @@ addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(g
 // A hash such as #turn=2&gsel=d:act&g3=0&theme=dark opens that view. Keys the page no longer reads are ignored; a
 // link that names a design node (node=rule:act) selects that node's body.
 function readHash() {
-  S.view = null; S.turn = null; S.set = 0; S.design = 0;
+  S.view = null; S.turn = null; S.set = 0; S.design = 0; S.res = null;
   try {
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.has('set')) { const i = sets.findIndex(s => s.name === h.get('set')); S.set = i >= 0 ? i : Math.max(0, Math.min(+h.get('set') || 0, sets.length - 1)); }
+    S.res = h.get('res') || null;
     if (h.has('turn')) { const i = Math.round(+h.get('turn')); S.turn = i >= 0 && i < cur().turns.length ? i : null; }
     if (h.has('design')) { const i = Math.round(+h.get('design')); S.design = i >= 0 && i < cur().designs.length ? i : 0; }
     if (['auto', 'light', 'dark'].includes(h.get('theme'))) { theme = h.get('theme'); applyTheme(); }
