@@ -1192,7 +1192,7 @@ def at(record: Record, ref: str) -> int:
 def test_a_decided_turn_holds_its_shapes_and_digests_what_the_policy_names_nothing_for() -> None:
     loaded = loaded_with(send, name="mail")
     record = decide_sync(loaded, {"subject": "secret"}, {}, RunSettings()).record
-    assert record.log[0]["format"] == 11
+    assert record.log[0]["format"] == 12
     assert record.log[1]["shapes"]["t:state"] == {"subject": "leaf"}
     assert "classes" not in record.log[1]
     out = view(record)

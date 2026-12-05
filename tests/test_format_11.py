@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from ledger_logs import rehashed
+from ledger_logs import rehashed, unread
 from ommat import (
     CallResult,
     DefectWarning,
@@ -164,10 +164,10 @@ def test_a_stored_format_9_record_replays_under_todays_design_as_a_design_mismat
     rerun, findings = replay_sync(record, today())
     assert findings == mismatch()
     assert rerun is not None
-    # The rerun is written at today's format, 11, under today's design, naming no policy.
-    assert rerun.log[0] == {**record.log[0], "format": 11, "hash": today().design_hash}
+    # The rerun is written at today's format, 12, under today's design, naming no policy.
+    assert rerun.log[0] == {**record.log[0], "format": 12, "hash": today().design_hash}
     assert "policy" not in rerun.log[1]
-    assert rerun.log[2:] == record.log[2:]
+    assert unread(rerun.log[2:]) == record.log[2:]
 
 
 def format_10(name: str) -> bytes:
@@ -204,7 +204,7 @@ def test_a_stored_format_10_record_is_decided_and_replays_as_a_design_mismatch()
     rerun, findings = replay_sync(record, today())
     assert findings == mismatch()
     assert rerun is not None
-    assert rerun.log[2:] == record.log[2:]
+    assert unread(rerun.log[2:]) == record.log[2:]
 
 
 def test_a_stored_format_10_broken_entry_ends_at_the_policy_s_entry() -> None:
@@ -222,22 +222,23 @@ def test_a_stored_format_10_broken_entry_ends_at_the_policy_s_entry() -> None:
     assert replay_sync(record, today()) == (None, [{"kind": FindingKind.nothing_to_replay}])
 
 
-def test_todays_engine_writes_the_format_10_records_at_format_11_naming_no_policy() -> None:
-    """Today's records under today's form of the design: the stored format-10 logs with format
-    11, today's design hash and no ``policy``, and a broken entry ending at ``t:state``."""
+def test_todays_engine_writes_the_format_10_records_naming_no_policy() -> None:
+    """Today's records under today's form of the design: the stored format-10 logs with today's
+    format, today's design hash and no ``policy``, each entry with ``derivation`` holding
+    ``read`` too (``test_format_12``), and a broken entry ending at ``t:state``."""
     loaded = today()
     decided = decide_sync(loaded, {"subject": "hello"}, {"mail": mail}).record
     with pytest.warns(DefectWarning):
         broken = decide_sync(loaded, {"subject": 5}, {"mail": mail}).record
     for written, stored, kept in ((decided, "record", None), (broken, "broken.record", -1)):
         log = read_record(format_10(stored)).log
-        assert written.log[0] == {**log[0], "format": 11, "hash": loaded.design_hash}
+        assert written.log[0] == {**log[0], "format": 12, "hash": loaded.design_hash}
         settings = {k: v for k, v in log[1]["settings"].items() if k != "certificate_cap"}
         assert written.log[1] == {
             **{k: v for k, v in log[1].items() if k != "policy"},
             "settings": settings,
         }
-        assert written.log[2:] == log[2:kept]
+        assert unread(written.log[2:]) == log[2:kept]
 
 
 def capped(cap: object) -> Any:

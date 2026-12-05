@@ -521,7 +521,7 @@ class _Walk:
                 for f in cast("list[dict[str, Any]]", item["failures"])
             ]
         # Every other member is open, a cause's refs but their grounded refs: markers,
-        # derivation, rows, slots, a plan's context entry's ref and its block's switches, the
+        # derivation, read, rows, slots, a plan's context entry's ref and its block's switches, the
         # verdict's other members, the run settings, an old record's policy ref and the call
         # item's other members.
         if "order" in item:  # derived afresh over the item as the view writes it

@@ -1070,7 +1070,7 @@ def test_a_builtin_components_frames_are_all_kept() -> None:
 # The golden described record
 
 GOLDEN_DESIGN = "sha256:a6c6d7a1976870873af7e8e3097f2883c8989b3d8cde1181fe07daec6584ee6b"
-GOLDEN_RECORD = "sha256:817371f1f352a6fc9d4219aaaa65471444930dc3bfa62b0876bad6bd37804590"
+GOLDEN_RECORD = "sha256:29770440a65f4dd0fd7e936813b8466828805a020706574f29540afb220348f7"
 
 
 def golden() -> Record:
@@ -1079,7 +1079,7 @@ def golden() -> Record:
 
 def test_the_golden_described_record() -> None:
     record = golden()
-    assert record.log[0] == {"item": "design", "hash": GOLDEN_DESIGN, "format": 11, "helpers": 4}
+    assert record.log[0] == {"item": "design", "hash": GOLDEN_DESIGN, "format": 12, "helpers": 4}
     assert "policy" not in record.log[1]
     assert entry(record, "d:tone")["value"] == "warm"
     assert entry(record, "d:decision")["value"] is True

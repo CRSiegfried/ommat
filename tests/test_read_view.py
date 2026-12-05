@@ -10,13 +10,16 @@ import pytest
 from counting import SmallBounds
 from ommat import Answer, Cause, CauseCode, Unavailable, Unsure
 from ommat import types as t
+from ommat._component import call as called
 from ommat._read_view import (
     Access,
     ComponentKind,
+    Current,
     ReadView,
     RequireStopped,
     Role,
     UndeclaredRead,
+    ViewClosed,
     _RequireStop,
     _Stop,
     _UndeclaredStop,
@@ -24,6 +27,7 @@ from ommat._read_view import (
     close_call,
     open_call,
 )
+from ommat._refs import grounded_ref
 from ommat._types import TypeFailure, parse_type
 
 INTENT = Answer("noul", ["yes", "no"], {"yes": 0.7, "no": 0.3})
@@ -628,6 +632,171 @@ def test_a_view_of_any_component_starts_with_an_empty_log_and_record() -> None:
     rule(r)
     assert r.helper_log() == ()
     assert r.stops == ()
+
+
+# ---------------------------------------------------------------------------------------------
+# The read log (§read-log)
+
+
+def test_the_read_log_lists_each_read_once_in_the_order_first_read() -> None:
+    r = view()
+    assert r.read_log() == ()
+    r.read("d:gone")
+    r.read("q:intent")
+    r.read("d:gone")
+    r.read("t:order")
+    r.read("q:intent")
+    assert r.read_log() == ("d:gone", "q:intent", "t:order")
+
+
+def test_the_read_log_is_handed_out_as_a_copy() -> None:
+    r = view()
+    r.read("q:intent")
+    log = r.read_log()
+    r.read("t:order")
+    assert log == ("q:intent",)
+    assert r.read_log() == ("q:intent", "t:order")
+
+
+def test_a_field_path_read_is_listed_as_spelled_apart_from_its_base() -> None:
+    r = view(reads=("t:order", "t:order.status", "t:order.line.sku", "t:state.subject"))
+    r.read("t:order.line.sku")
+    r.read("t:state.subject")
+    r.read("t:order")
+    r.read("t:order.status")
+    assert r.read_log() == ("t:order.line.sku", "t:state.subject", "t:order", "t:order.status")
+
+
+def test_a_read_returning_a_marker_or_null_is_listed() -> None:
+    r = view(reads=("d:vague", "t:empty", "t:order.owner", "d:gone"))
+    assert r.read("d:vague") is UNSURE
+    assert r.read("t:empty") is None
+    assert r.read("t:order.owner") is None
+    assert r.read_log() == ("d:vague", "t:empty", "t:order.owner")
+
+
+def test_require_is_listed_as_a_read_its_stop_included() -> None:
+    r = view()
+    r.require("q:intent")
+    stopped(r, lambda: r.require("d:gone"))
+    assert r.read_log() == ("q:intent", "d:gone")
+
+
+def test_an_undeclared_read_and_a_param_are_not_listed() -> None:
+    r = view()
+    r.read("q:intent")
+    with suppress(_Stop):
+        r.read("d:other")
+    with suppress(_Stop):
+        r.require("t:state")
+    r.param("intent/bar")
+    with suppress(_Stop):
+        r.param("intent/labels")
+    r.read("d:vague")
+    assert r.read_log() == ("q:intent", "d:vague")
+
+
+def test_a_read_on_a_closed_view_is_not_listed() -> None:
+    r = view()
+    r.read("q:intent")
+    r.close()
+    with pytest.raises(ViewClosed):
+        r.read("t:order")
+    assert r.read_log() == ("q:intent",)
+
+
+def test_the_reads_before_a_raise_or_a_stop_are_kept_on_the_call() -> None:
+    def raising(r: ReadView) -> object:
+        r.read("t:order")
+        r.read("q:intent")
+        raise RuntimeError("late")
+
+    def stopping(r: ReadView) -> object:
+        r.read("t:order")
+        r.read("d:other")
+        return r.read("q:intent")
+
+    raised = called(raising, view())
+    assert type(raised.error) is RuntimeError
+    assert raised.read == ["t:order", "q:intent"]
+    undeclared = called(stopping, view())
+    assert isinstance(undeclared.stop, UndeclaredRead)
+    assert undeclared.read == ["t:order"]
+
+
+PEOPLE = "d:people"
+OTHERS = "t:others"
+FIT = "q:fit"
+LIKE = "q:like"
+ANA = {"name": "Ana", "age": 30}
+BO = {"name": "Bo", "age": 41}
+GROUNDED_BOARD: dict[str, object] = {
+    PEOPLE: [ANA, BO],
+    OTHERS: ["x", "y"],
+    grounded_ref(FIT, "Ana"): INTENT,
+    grounded_ref(FIT, "Bo"): INTENT,
+    grounded_ref(LIKE, "x"): INTENT,
+    grounded_ref(LIKE, "y"): UNSURE,
+    "q:intent": INTENT,
+}
+
+
+def grounded_view(*reads: str, board: Mapping[str, object] = GROUNDED_BOARD) -> ReadView:
+    """A rule grounded over ``d:people``, its current candidate Ana; ``q:fit`` is grounded over
+    its set, ``q:like`` over ``t:others``."""
+    return ReadView(
+        Role(ComponentKind.rule, "fit"),
+        reads,
+        (),
+        board,
+        {},
+        grounded={FIT: PEOPLE, LIKE: OTHERS},
+        sets={PEOPLE: "name", OTHERS: None},
+        current=Current(PEOPLE, ANA, "Ana"),
+    )
+
+
+def test_a_candidate_read_is_listed_as_its_sets_ref_once() -> None:
+    r = grounded_view("candidate", "candidate.age", "q:intent", PEOPLE)
+    assert r.read("candidate.age") == 30
+    assert r.read("q:intent") is INTENT
+    assert r.read("candidate") == "Ana"
+    assert r.read(PEOPLE) == [ANA, BO]
+    assert r.read_log() == (PEOPLE, "q:intent")
+
+
+def test_a_read_of_a_ref_grounded_over_its_own_set_is_listed_by_its_declared_ref() -> None:
+    r = grounded_view(FIT)
+    assert r.read(FIT) is INTENT  # Ana's own entry
+    assert r.read_log() == (FIT,)
+    assert grounded_ref(FIT, "Ana") not in r.read_log()
+
+
+def test_a_read_of_a_ref_grounded_over_another_set_lists_that_set_after_it() -> None:
+    r = grounded_view(LIKE, "candidate")
+    assert r.read(LIKE) == {"x": INTENT, "y": UNSURE}
+    r.read("candidate")
+    assert r.read_log() == (LIKE, OTHERS, PEOPLE)
+    r.read(OTHERS)  # the set is in the read set with it, and already listed
+    assert r.read_log() == (LIKE, OTHERS, PEOPLE)
+
+
+def test_a_read_of_the_marker_at_a_grounded_declared_ref_lists_no_set() -> None:
+    board = {**GROUNDED_BOARD, LIKE: GONE}
+    r = grounded_view(LIKE, board=board)
+    assert r.read(LIKE) is GONE
+    assert r.read_log() == (LIKE,)
+
+
+def test_identical_calls_give_identical_read_logs() -> None:
+    def rule(r: ReadView) -> object:
+        for ref in ("t:order", "q:intent", "d:vague", "t:order"):
+            r.read(ref)
+        return None
+
+    assert (
+        called(rule, view()).read == called(rule, view()).read == ["t:order", "q:intent", "d:vague"]
+    )
 
 
 def test_a_whens_view_without_the_states_type_is_a_defect() -> None:

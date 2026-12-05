@@ -741,7 +741,7 @@ def edited(record: Record, change: Callable[[dict[str, Any]], object]) -> dict[s
 
 
 GOLDEN_DESIGN = "sha256:14bff3e38db7225bb8f5986b98d3afc91a9c1e92645c222af1eb05e691426e73"
-GOLDEN_RECORD = "sha256:0a338e78aa055a0b13e624efcbfec3f2f8cbee84757bb668b1e3ad2ef9043cde"
+GOLDEN_RECORD = "sha256:12096276d434c93b19f618c6f0be364986b46d37996e4b11bd2fd2b536131b6d"
 
 
 def test_a_golden_table_turn() -> None:

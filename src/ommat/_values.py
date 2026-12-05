@@ -30,7 +30,7 @@ deepest member."""
 MAX_DOCUMENT_DEPTH = 128
 """The deepest a document the encoder writes or a reader parses nests."""
 
-RECORD_FORMAT = 11
+RECORD_FORMAT = 12
 """The format number this engine writes into a record. It reads every record format from 1 up
 to it, each under that format's rules."""
 
@@ -120,6 +120,10 @@ NAMELESS_FORMAT = 11
 """The first record format whose ``settings`` item names no ``policy``, since its design names
 none, and in which nothing comes after a ``t:state`` entry holding a marker. Its run settings
 hold no ``certificate_cap``, and it holds no ``certificate`` item and no ``settled`` code."""
+
+READ_FORMAT = 12
+"""The first record format whose entry holding ``derivation`` holds ``read``, the declared refs
+its rule read, and in which no other entry holds it."""
 
 SHAPE_LEAF = "leaf"
 """The one leaf of a shape tree. A shape tree is a class tree's structure with no class: an

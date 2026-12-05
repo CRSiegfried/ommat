@@ -84,10 +84,10 @@ The driver prints the first turn's text and calls, then the text of a second tur
 
 ```text
 The turn decided refund_order.
-call om_b383990a3c4c89d9ca3162e9_c1 ask {}
-result om_b383990a3c4c89d9ca3162e9_c1 24 bytes
-call om_b383990a3c4c89d9ca3162e9_d decide {"d:refund":"yes"}
-result om_b383990a3c4c89d9ca3162e9_d 37 bytes
+call om_1d2060027fbeb69d771936a2_c1 ask {}
+result om_1d2060027fbeb69d771936a2_c1 24 bytes
+call om_1d2060027fbeb69d771936a2_d decide {"d:refund":"yes"}
+result om_1d2060027fbeb69d771936a2_d 37 bytes
 The turn decided ask_if_refund.
 The turn is undecided: unsupported.
 ```

@@ -28,11 +28,11 @@ names the leaf whole or that key's path, ``leaf.key``. Only an ``int`` or ``floa
 
 ``entries`` lists each ref whose entry some run changed in value, or in marker kind and cause
 code, a run asking a stale question included, and each one that carries the leaf; a result
-compares those alone, so a change of ``rows``, ``derivation``, ``round`` or a cause's refs is
-none. A value whose design does not load changes every ``d:`` entry the record holds, as a run
-writing no entry there would, so each is listed and its ``not-loading`` class shows beside the
-others; a ref listed by nothing else gives one class beside them. A result is ``"carries"``
-when at some value
+compares those alone, so a change of ``rows``, ``derivation``, ``read``, ``round`` or a cause's
+refs is none. A value whose design does not load changes every ``d:`` entry the record holds,
+as a run writing no entry there would, so each is listed and its ``not-loading`` class shows
+beside the others; a ref listed by nothing else gives one class beside them. A result is
+``"carries"`` when at some value
 tried, read from that run's rows whatever its value, a table row giving its output, under ``F``
 the first matched, outputs ``Param`` of the leaf; else it gets its classes, and for a numeric
 leaf the switching values between adjacent classes, each given once, and the slacks. Between two

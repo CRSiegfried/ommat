@@ -36,14 +36,15 @@ _STATE = "t:state"
 
 @dataclass(frozen=True, slots=True)
 class Called:
-    """What a component's call gave: the deciding stop, its raise, its return, and its helper
-    calls as ``derivation`` holds them; whether the return is an awaitable, and what closing a
-    returned coroutine raised."""
+    """What a component's call gave: the deciding stop, its raise, its return, its helper
+    calls as ``derivation`` holds them and its reads as ``read`` holds them; whether the return
+    is an awaitable, and what closing a returned coroutine raised."""
 
     stop: Stop | None
     error: Exception | None
     returned: object
     derivation: list[dict[str, Any]]
+    read: list[str]
     awaitable: bool
     closing: Exception | None
 
@@ -75,7 +76,15 @@ def call(fn: Callable[[ReadView], object], view: ReadView) -> Called:
         raise
     except Exception as exc:  # the test's raise is the component's
         error = exc
-    return Called(view.deciding_stop(), error, returned, derivation(view), awaitable, closing)
+    return Called(
+        view.deciding_stop(),
+        error,
+        returned,
+        derivation(view),
+        list(view.read_log()),
+        awaitable,
+        closing,
+    )
 
 
 _MRO = type.__dict__["__mro__"]  # read through `type`, never the metaclass

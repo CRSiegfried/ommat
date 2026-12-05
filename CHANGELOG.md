@@ -14,6 +14,11 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
   - the bounds cleared, closest first;
   - the ungated tool sources and the answer counts.
 
+### Changed
+
+- The record is format 12, where it was 11, and `RECORD_FORMATS` is 1 to 12. Each entry a function rule's call writes holds `read` beside `derivation`: the declared refs the rule read through its read view, by `read` or `require`, each once, in the order first read, as spelled, never a grounded ref. A `candidate` or `candidate.f` read is listed as its set's ref, and a read of a grounded declared ref that gives the `dict` by candidate lists its set's ref after it. A read that gives a marker counts, as do the reads before a raise; an undeclared read and a parameter do not. A table's entry holds no `read`. The reader requires `read`, a list of distinct strings holding no grounded ref, on each format-12 entry holding `derivation`, and refuses it on any other entry and in a record before format 12. **Every record hash changes.**
+- Replay compares `read` as it compares `derivation`, so a rerun whose rule reads otherwise is an `entry` finding. Against a record before format 12 it leaves the rerun's `read` out of the comparison, so a format-11 record still replays under its own design with no finding, and `deciding_inputs` and `question_reach` do not refuse it `baseline-differs`.
+
 ## [0.5.1] - 2026-11-29
 
 ### Changed
