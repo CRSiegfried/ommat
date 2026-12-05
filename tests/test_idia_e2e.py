@@ -98,7 +98,9 @@ def test_each_answer_reaches_the_record_as_the_leaf_returned_it() -> None:
             assert isinstance(answer, ExtractionAnswer)
             assert (value["p_null"], value["confidence"]) == (answer.p_null, answer.confidence)
             assert value["value"] == (
-                list(answer.value) if isinstance(answer.value, tuple) else str(answer.value)
+                str(answer.value)
+                if answer.items is None
+                else [str(item.value) for item in answer.items]
             )
 
 

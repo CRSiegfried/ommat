@@ -231,11 +231,11 @@ wheels = [
 
 [[package]]
 name = "idia"
-version = "0.3.0"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/21/74/003c16c87e495ad72696f87c42dd000428ae602a900a901c604c51763b6a/idia-0.3.0.tar.gz", hash = "sha256:985ac4ff786e97dcdd3ee4e9520f76bdb4579f8b34a394071be75e596a5238fd", size = 729086, upload-time = "2026-11-29T12:53:22.911Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b8/85/4516ffdbd616917c486ee7db7d30f48f75bf2617f46f878ca84b614d4811/idia-0.4.0.tar.gz", hash = "sha256:0eac9ae275b56fc80ea3522b22b296d946cb604f32d164b9cebd7ea184f49a02", size = 2296450, upload-time = "2026-12-05T12:50:54.943Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/18/621a39828d063d7aeb84f4efde97ccb251e0c37309ff62c6914a044d0ab5/idia-0.3.0-py3-none-any.whl", hash = "sha256:8629221baf2bc55cdd98b905348fa5baf7b4ea50e8fafa3ae5cf8364a1ccb96f", size = 159244, upload-time = "2026-11-29T12:53:21.178Z" },
+    { url = "https://files.pythonhosted.org/packages/de/d8/bbadd6b1d40a2acc25cb58f3cea86f198ef63efa4e6e8747c358fed72b26/idia-0.4.0-py3-none-any.whl", hash = "sha256:8e44ad4a34fd5dab8bf677efa2443024b8d6af7cfa098be4f06257e1f9bd9b54", size = 191104, upload-time = "2026-12-05T12:50:53.272Z" },
 ]
 
 [package.optional-dependencies]
@@ -421,7 +421,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "idia", marker = "extra == 'idia'", specifier = ">=0.3,<0.4" },
+    { name = "idia", marker = "extra == 'idia'", specifier = ">=0.4,<0.5" },
     { name = "pydantic-ai-slim", marker = "extra == 'pydantic-ai'", specifier = ">=2.49" },
 ]
 provides-extras = ["idia", "pydantic-ai"]

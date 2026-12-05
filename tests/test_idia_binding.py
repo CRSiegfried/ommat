@@ -19,9 +19,11 @@ idia = pytest.importorskip("idia")
 from idia import (  # noqa: E402
     UNBOUNDED,
     Capabilities,
+    ConcurrencyLimit,
     Deadline,
     Dispatcher,
     ExtractionAnswer,
+    ExtractionItem,
     Fault,
     ImagePart,
     JsonPart,
@@ -110,6 +112,13 @@ def caps(**overrides: Any) -> Capabilities:
         "max_total_options": UNBOUNDED,
         "min_levels": 1,
         "min_image_side": 0,
+        "max_image_side": UNBOUNDED,
+        "max_image_pixels": UNBOUNDED,
+        "max_image_tiles": UNBOUNDED,
+        "image_tile_side": None,
+        "max_text_parts": UNBOUNDED,
+        "value_types": frozenset({"text", "number", "date", "time", "datetime", "duration"}),
+        "list_value_types": frozenset({"text", "number", "date", "time", "datetime", "duration"}),
         "image_media_types": None,
         "key_patterns": (),
         "recounts_state_per_question": False,
@@ -153,9 +162,15 @@ def replying(answers: Any) -> Any:
     return script
 
 
-def built(script: Any = answer_all, **overrides: Any) -> tuple[Any, Scripted]:
+def built(
+    script: Any = answer_all, *, concurrency: int | None = None, **overrides: Any
+) -> tuple[Any, Scripted]:
     leaf = Scripted(capabilities=caps(**overrides), script=script)
-    return oracle_binding(Dispatcher(leaf, retry=RetryPolicy.without_delay())), leaf
+    retry = RetryPolicy.without_delay()
+    if concurrency is None:
+        return oracle_binding(Dispatcher(leaf, retry=retry)), leaf
+    limit = ConcurrencyLimit(concurrency)
+    return oracle_binding(Dispatcher(leaf, retry=retry, concurrency=limit)), leaf
 
 
 def source(
@@ -210,7 +225,7 @@ def test_a_dispatcher_whose_overflow_policy_trims_is_refused() -> None:
         oracle_binding(Dispatcher(leaf, overflow=Trim()))
 
 
-@pytest.mark.parametrize("decimals", [18, -1])
+@pytest.mark.parametrize("decimals", [18, 324])  # idia refuses below 0 or past 324 itself
 def test_a_leaf_declaring_decimals_no_precision_holds_is_refused(decimals: int) -> None:
     rounding = Rounding(probability_decimals=decimals, score_decimals=None)
     leaf = Scripted(capabilities=caps(rounding=rounding), script=answer_all)
@@ -530,15 +545,44 @@ def test_candidate_shaped_labels_are_sent_and_answered_by_name() -> None:
     assert set(cast("dict[str, float]", result.values["q:triage/who"])) == set(labels)
 
 
-def test_a_source_fit_refuses_is_unsupported_with_fits_message() -> None:
+def test_a_question_fit_refuses_is_unsupported_alone_with_fits_message() -> None:
     binding, leaf = built(kinds=frozenset({"noul"}))
     result = call(binding, source(questions={"q:triage/asset": ASSET}))
     assert code(result, "q:triage/asset") == "unsupported"
     (line,) = result.warnings
-    assert line.startswith("triage: unsupported: ")
+    assert line.startswith("triage: unsupported q:triage/asset: ")
     assert "choice" in line
     assert leaf.calls == []
     assert result.precision is None  # no source was sent
+
+
+def test_the_questions_fit_names_are_unsupported_and_their_siblings_are_asked() -> None:
+    # Fit names each failing question in DoesNotFit.keys: a date extraction past the leaf's
+    # value types goes alone, then a choice past its kinds, and the text extraction is asked.
+    binding, leaf = built(kinds=frozenset({"noul", "extraction"}), value_types=frozenset({"text"}))
+    questions = {
+        "q:triage/when": extraction(ValueType.date),
+        "q:triage/asset": ASSET,
+        "q:triage/where": extraction(),
+    }
+    result = call(binding, source(questions=questions))
+    assert code(result, "q:triage/when") == "unsupported"
+    assert code(result, "q:triage/asset") == "unsupported"
+    assert isinstance(result.values["q:triage/where"], dict)
+    assert [q.key for c in leaf.calls for q in c.wire_request.questions] == ["q:triage/where"]
+    assert sorted(line.split(":", 1)[1].split(": ")[0] for line in result.warnings) == [
+        " unsupported q:triage/asset",
+        " unsupported q:triage/when",
+    ]
+
+
+def test_a_fit_refusal_of_the_state_is_the_sources_reason() -> None:
+    binding, leaf = built(max_input_tokens=1, max_question_tokens=1)
+    result = call(binding, source())
+    assert code(result, "q:triage/hazard") == "unsupported"
+    (line,) = result.warnings
+    assert line.startswith("triage: unsupported: ")
+    assert leaf.calls == []
 
 
 # ---------------------------------------------------------------------------------------------
@@ -593,28 +637,43 @@ def test_an_extraction_is_the_five_members_with_its_span_as_a_pair() -> None:
     }
 
 
+def _list(*items: tuple[str, Span | None]) -> ExtractionAnswer:
+    """A list extraction of ``items``, each a value and where it was placed."""
+    return ExtractionAnswer(items=tuple(ExtractionItem(value=v, span=s) for v, s in items))
+
+
 def test_a_list_extraction_has_one_pair_per_item() -> None:
-    spans = (Span(part=0, start=12, end=19), Span(part=0, start=59, end=70))
-    answer = ExtractionAnswer(value=("Elm Row", "Quay Street"), span=spans)
+    answer = _list(
+        ("Elm Row", Span(part=0, start=12, end=19)), ("Quay Street", Span(part=0, start=59, end=70))
+    )
     result = reading(answer, extraction(is_list=True))
     assert result.values["q:r/x"]["value"] == ["Elm Row", "Quay Street"]
     assert result.values["q:r/x"]["span"] == [[12, 19], [59, 70]]
 
 
 def test_a_list_span_with_an_item_placed_nowhere_is_dropped_with_a_line() -> None:
-    spans = (Span(part=0, start=12, end=19), None)
-    answer = ExtractionAnswer(value=("Elm Row", "Elm Row"), span=spans)
+    answer = _list(("Elm Row", Span(part=0, start=12, end=19)), ("Elm Row", None))
     result = reading(answer, extraction(is_list=True))
     assert result.values["q:r/x"]["value"] == ["Elm Row", "Elm Row"]
     assert result.values["q:r/x"]["span"] is None
     assert result.warnings == ("r: span dropped q:r/x: an item placed nowhere in the text",)
 
 
+def test_a_list_with_no_item_placed_has_no_span_and_no_line() -> None:
+    """A leaf that places no item, as a list from a leaf without spans, says nothing of it."""
+    result = reading(_list(("Elm Row", None), ("Mill Lane", None)), extraction(is_list=True))
+    assert result.values["q:r/x"]["value"] == ["Elm Row", "Mill Lane"]
+    assert result.values["q:r/x"]["span"] is None
+    assert result.warnings == ()
+    empty = reading(ExtractionAnswer(items=()), extraction(is_list=True))
+    assert empty.values["q:r/x"]["value"] == []
+    assert empty.values["q:r/x"]["span"] is None
+
+
 def test_a_list_span_into_another_part_is_invalid_answer_even_beside_an_item_placed_nowhere() -> (
     None
 ):
-    spans = (Span(part=1, start=0, end=3), None)
-    answer = ExtractionAnswer(value=("Elm", "Elm"), span=spans)
+    answer = _list(("Elm", Span(part=1, start=0, end=3)), ("Elm", None))
     result = reading(answer, extraction(is_list=True))
     assert code(result, "q:r/x") == "invalid-answer"
 
@@ -673,15 +732,19 @@ def test_a_source_that_fails_inside_the_deadline_is_raised_and_its_sibling_stand
     )
 
 
-def test_a_wire_request_the_deadline_cannot_hold_is_timed_out_and_its_sibling_stands() -> None:
-    # Packed one question per wire request, the first stalls past the deadline, so idia
-    # never sends the second: its error is DeadlineExceeded.
-    async def stall(wire_request: WireRequest, deadline: Deadline) -> Any:
-        if wire_request.questions[0].key == "q:triage/asset":
-            await asyncio.sleep(5)
-        return answer_all(wire_request, deadline)
+async def _stall(wire_request: WireRequest, deadline: Deadline) -> Any:
+    """``answer_all``, the asset question stalling past any deadline the tests give."""
+    if wire_request.questions[0].key == "q:triage/asset":
+        await asyncio.sleep(5)
+    return answer_all(wire_request, deadline)
 
-    binding, leaf = built(stall, max_questions=1)
+
+def test_a_wire_request_the_deadline_cannot_hold_is_timed_out_beside_its_concurrent_sibling() -> (
+    None
+):
+    # Packed one question per wire request, sent together: the asset stalls past the deadline
+    # and is timed out, the hazard and another source's question are answered beside it.
+    binding, _ = built(_stall, max_questions=1)
     questions = {"q:triage/asset": ASSET, "q:triage/hazard": NOUL}
     result = call(
         binding,
@@ -689,15 +752,21 @@ def test_a_wire_request_the_deadline_cannot_hold_is_timed_out_and_its_sibling_st
         source("other", {"q:other/x": NOUL}, OTHER),
         seconds=0.3,
     )
+    assert code(result, "q:triage/asset") == "timed-out"
+    assert isinstance(result.values["q:triage/hazard"], dict)
+    assert isinstance(result.values["q:other/x"], dict)
+
+
+def test_a_wire_request_unsent_at_the_deadline_is_timed_out() -> None:
+    # One wire request at a time: the first stalls past the deadline, so idia never sends the
+    # second: its error is DeadlineExceeded.
+    binding, leaf = built(_stall, concurrency=1, max_questions=1)
+    questions = {"q:triage/asset": ASSET, "q:triage/hazard": NOUL}
+    result = call(binding, source(questions=questions), seconds=0.3)
     assert code(result, "q:triage/hazard") == "timed-out"
     # The stall's retry cannot fit the deadline either, so it ends in DeadlineExceeded too.
     assert code(result, "q:triage/asset") == "timed-out"
-    assert isinstance(result.values["q:other/x"], dict)
-    assert [
-        c.wire_request.questions[0].key
-        for c in leaf.calls
-        if c.wire_request.questions[0].key != "q:other/x"
-    ] == ["q:triage/asset"]
+    assert [c.wire_request.questions[0].key for c in leaf.calls] == ["q:triage/asset"]
     assert any(
         line.startswith("triage: no answer for q:triage/hazard: DeadlineExceeded")
         for line in result.warnings
