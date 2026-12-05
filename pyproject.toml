@@ -35,7 +35,7 @@ Changelog = "https://github.com/CRSiegfried/ommat/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # The binding to idia, ommat.bindings.idia.
-idia = ["idia>=0.3,<0.4"]
+idia = ["idia>=0.4,<0.5"]
 # The Pydantic AI renderer, ommat.conversation.pydantic_ai.
 pydantic-ai = ["pydantic-ai-slim>=2.49"]
 

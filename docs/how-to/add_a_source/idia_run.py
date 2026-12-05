@@ -15,6 +15,7 @@ from idia import (
     Deadline,
     Dispatcher,
     ExtractionAnswer,
+    ExtractionItem,
     Rounding,
     Span,
     TextPart,
@@ -51,6 +52,13 @@ CAPABILITIES = Capabilities(
     max_total_options=0,
     min_levels=0,
     min_image_side=0,
+    max_image_side=0,
+    max_image_pixels=0,
+    max_image_tiles=0,
+    image_tile_side=None,
+    max_text_parts=1,
+    value_types=frozenset({"text"}),
+    list_value_types=frozenset({"text"}),
     image_media_types=None,
     key_patterns=(),
     recounts_state_per_question=False,
@@ -89,8 +97,14 @@ class Spans:
             found = self.spotter.predict(part.text, [q.instruction], 0.5)
             if q.is_list:
                 out[q.key] = ExtractionAnswer(
-                    value=tuple(f["text"] for f in found),
-                    span=tuple(Span(part=0, start=f["start"], end=f["end"]) for f in found),
+                    items=tuple(
+                        ExtractionItem(
+                            value=f["text"],
+                            span=Span(part=0, start=f["start"], end=f["end"]),
+                            confidence=f["score"],
+                        )
+                        for f in found
+                    )
                 )
             elif found:
                 top = max(found, key=lambda f: f["score"])

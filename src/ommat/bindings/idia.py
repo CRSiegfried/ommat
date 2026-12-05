@@ -173,8 +173,10 @@ def _refusal(
 ) -> str | None:
     """The reason the source is not sent, or ``None`` when it is sent (its request is then
     kept in ``requests``) or asks nothing. A question idia's ``Question`` refuses, a choice
-    of fewer than two labels among them, is ``unsupported`` alone in ``values``, its reason a
-    line, and the source's other questions are sent; a source left with none sends nothing."""
+    of fewer than two labels among them, or one Fit names in ``DoesNotFit.keys``, is
+    ``unsupported`` alone in ``values``, its reason a line, and the source's other questions
+    are sent; a source left with none sends nothing. A Fit refusal that names no question, one
+    of the state, is the source's reason."""
     if source.refs:
         return f"the idia binding asks q: refs only, not {', '.join(source.refs)}"
     questions: list[idia.Question] = []
@@ -190,16 +192,23 @@ def _refusal(
         except ValueError as refused:
             values[ref] = Unavailable(Cause("unsupported"))  # spec: The idia binding
             lines.append(f"{source.id}: unsupported {ref}: {refused}")
-    if not questions:
+    while questions:
+        try:
+            request = _request(source, tuple(questions), deadline, binding.state)
+            binding.provider.plan(request)
+        except idia.DoesNotFit as unfit:
+            named = [q.key for q in questions if q.key in unfit.keys]
+            if not named:
+                return unfit.message
+            for ref in named:  # spec: The idia binding: a question Fit names is unsupported alone
+                values[ref] = Unavailable(Cause("unsupported"))
+                lines.append(f"{source.id}: unsupported {ref}: {unfit.message}")
+            questions = [q for q in questions if q.key not in unfit.keys]
+            continue
+        except (_Unsendable, ValueError) as unsendable:
+            return str(unsendable)
+        requests[source.id] = request
         return None
-    try:
-        request = _request(source, tuple(questions), deadline, binding.state)
-        binding.provider.plan(request)
-    except idia.DoesNotFit as unfit:
-        return unfit.message
-    except (_Unsendable, ValueError) as unsendable:
-        return str(unsendable)
-    requests[source.id] = request
     return None
 
 
@@ -344,29 +353,23 @@ def _value(sid: str, ref: str, answer: idia.Answer, lines: list[str]) -> object:
         return {"yes": answer.probability, "no": idia.noul_complement(answer.probability)}
     if isinstance(answer, idia.ExtractionAnswer):
         try:
-            span = _spans(answer.span)
-            if isinstance(answer.span, tuple) and None in answer.span:
-                lines.append(f"{sid}: span dropped {ref}: an item placed nowhere in the text")
-                # spec: The idia binding: a list's span with an item placed nowhere is dropped
-                span = None
-            return extraction_value(
-                answer.value, answer.guess, answer.p_null, answer.confidence, span
-            )
+            value: object = answer.value
+            span: object = None if answer.span is None else _pair(answer.span)
+            if answer.items is not None:  # a list: its items, each with its value and span
+                value = [item.value for item in answer.items]
+                placed = [item.span for item in answer.items if item.span is not None]
+                # no item placed is a list with no span; some but not all, a span dropped
+                span = [_pair(s) for s in placed] if placed else None
+                if placed and len(placed) < len(answer.items):
+                    lines.append(f"{sid}: span dropped {ref}: an item placed nowhere in the text")
+                    # spec: The idia binding: a list's span with an item placed nowhere is dropped
+                    span = None
+            return extraction_value(value, answer.guess, answer.p_null, answer.confidence, span)
         except ValueError as unwritable:
             lines.append(f"{sid}: invalid-answer {ref}: {unwritable}")
             # spec: The idia binding: a value or span the text cannot hold
             return Unavailable(Cause("invalid-answer"))
     return dict(cast(idia.LabelAnswer, answer).probabilities)
-
-
-def _spans(span: idia.Span | tuple[idia.Span | None, ...] | None) -> object:
-    """The span as offsets into the text, the state's part 0, a list item placed nowhere as
-    ``None``."""
-    if span is None:
-        return None
-    if isinstance(span, tuple):
-        return [None if s is None else _pair(s) for s in span]
-    return _pair(span)
 
 
 def _pair(span: idia.Span) -> tuple[int, int]:

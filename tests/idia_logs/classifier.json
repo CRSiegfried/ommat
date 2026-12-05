@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "name": "openai-decisions",
   "model": "gpt-6-luna",
   "enabled_features": [],

@@ -327,7 +327,7 @@ A leaf that runs a model in your process loads its weights before its first call
 with `idia.leaf(name)`, await its `load()`, then wrap it in a `Dispatcher`. idia's
 [providers spec](https://github.com/CRSiegfried/idia/blob/main/docs/spec/providers.md) says
 which leaves load. GLiNER's is one: install it with its extra, then build it with
-`idia.leaf("gliner")`, not `idia.provider("gliner")`, which returns it unloaded. Build the leaf
+`idia.leaf("gliner")`, not `idia.provider("gliner")`, which refuses an unloaded model. Build the leaf
 before the event loop runs, since building it imports its runtime, which takes seconds;
 `load()` then fetches the weights, its one network step, and closing the dispatcher releases
 the leaf's worker. Under pip, torch comes from PyPI, the large GPU wheel on Linux.

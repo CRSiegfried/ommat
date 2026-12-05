@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "name": "cloudflare-clairic",
   "model": "clairic",
   "enabled_features": [],
@@ -62,18 +62,23 @@
               },
               "q:details/places": {
                 "type": "ExtractionAnswer",
-                "value": [
-                  "Station Road"
-                ],
+                "value": null,
                 "guess": null,
                 "confidence": 0.32085072077959287,
                 "p_null": null,
-                "span": [
+                "span": null,
+                "items": [
                   {
-                    "type": "Span",
-                    "part": 0,
-                    "start": 27,
-                    "end": 39
+                    "type": "ExtractionItem",
+                    "value": "Station Road",
+                    "span": {
+                      "type": "Span",
+                      "part": 0,
+                      "start": 27,
+                      "end": 39
+                    },
+                    "confidence": null,
+                    "p_null": null
                   }
                 ]
               }
@@ -230,18 +235,23 @@
               },
               "q:details/places": {
                 "type": "ExtractionAnswer",
-                "value": [
-                  "14 Alder Lane"
-                ],
+                "value": null,
                 "guess": null,
                 "confidence": 0.9792704067059035,
                 "p_null": null,
-                "span": [
+                "span": null,
+                "items": [
                   {
-                    "type": "Span",
-                    "part": 0,
-                    "start": 25,
-                    "end": 38
+                    "type": "ExtractionItem",
+                    "value": "14 Alder Lane",
+                    "span": {
+                      "type": "Span",
+                      "part": 0,
+                      "start": 25,
+                      "end": 38
+                    },
+                    "confidence": null,
+                    "p_null": null
                   }
                 ]
               }
