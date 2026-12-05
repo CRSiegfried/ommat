@@ -1,6 +1,7 @@
 """What the turn outline computes from its entries alone: the lineage from the decision back to
 what it rests on, the bounds nearest to being crossed, and one summary line."""
 
+import re
 from typing import Any
 
 from ommat.outline._common import (
@@ -8,6 +9,7 @@ from ommat.outline._common import (
     as_float,
     base_of,
     exact,
+    is_list,
     obj,
     tested_reads,
     text_of,
@@ -33,18 +35,31 @@ def _followed(
     e: dict[str, Any], design: dict[str, Any] | None, providers: dict[str, Any]
 ) -> list[tuple[str, str]]:
     """The refs an entry rests on that its record names, each with how it was found: a
-    derivation's ``rested_on``, or its ``refs`` where that is empty; else, for a table's entry
-    and paired, the hit rows' inputs when its rows name some; and then a marker's cause refs.
-    Empty when the record names none, whatever the entry declares."""
+    derivation's ``rested_on``, or its ``refs`` where that is empty; then, where the entry
+    holds ``read``, each ref it read whose base no derivation item names, as ``read``, these
+    hops in the order ``read`` first read their bases; else, for a table's entry and paired,
+    the hit rows' inputs when its rows name some; and then a marker's cause refs. Empty when
+    the record names none, whatever the entry declares."""
     out: list[tuple[str, str]] = []
     derivations = [obj(d) for d in arr(e["derivation"])]
-    if derivations:
+    read = [r for r in arr(e["read"]) if isinstance(r, str)] if is_list(e["read"]) else None
+    if derivations or read is not None:
         for d in derivations:
             rested = [r for r in arr(d.get("rested_on")) if isinstance(r, str)]
             if rested:
                 out += [(r, "rested_on") for r in rested]
             else:
                 out += [(r, "refs") for r in arr(d.get("refs")) if isinstance(r, str)]
+        if read is not None:
+            named = {
+                base_of(r)
+                for d in derivations
+                for r in arr(d.get("refs")) + arr(d.get("rested_on"))
+                if isinstance(r, str)
+            }
+            out += [(r, "read") for r in read if base_of(r) not in named]
+            first = [base_of(r) for r in read]
+            out.sort(key=lambda h: first.index(b) if (b := base_of(h[0])) in first else len(first))
     elif e["rows"] is not None and design is not None:
         reads = _hit_reads(e, design, providers.get(base_of(e["ref"]) or ""))
         if reads is not None:
@@ -53,6 +68,49 @@ def _followed(
         cause = obj(obj(e["marker"]).get("cause"))
         out += [(r, "cause") for r in arr(cause.get("refs")) if isinstance(r, str)]
     return out
+
+
+def hops_of(
+    e: dict[str, Any], design: dict[str, Any] | None, providers: dict[str, Any]
+) -> list[dict[str, str]]:
+    """An entry's ``hops``: what its record names it rests on, each ``{ref, via}``, as the
+    lineage follows them."""
+    return [{"ref": r, "via": via} for r, via in _followed(e, design, providers)]
+
+
+def unread_of(e: dict[str, Any]) -> list[str] | None:
+    """A paired rule entry's declared reads its ``read`` does not list, in declared order;
+    ``None`` with no ``read`` or no declared reads."""
+    if not is_list(e["read"]) or e["declared_reads"] is None:
+        return None
+    read = set(arr(e["read"]))
+    return [r["ref"] for r in arr(e["declared_reads"]) if r["ref"] not in read]
+
+
+def _alike(ref: str) -> tuple[str, str]:
+    """A ref's level and its last ``/`` or ``.`` segment, the label ``short`` starts from: two
+    refs of other names that share both are alike."""
+    level, _, name = ref.rpartition(":")
+    return level, re.split(r"[/.]", name)[-1]
+
+
+def branch_of(e: dict[str, Any]) -> dict[str, Any] | None:
+    """Where a rule entry's ``read`` took one of several alike reads: ``took``, the ref it read
+    that the most of its ``unread`` are alike, sharing its level and last path segment, ties to
+    the later read, and ``over``, those unread refs, in declared order. ``None`` when no unread
+    ref is alike a read, or the entry holds no ``read``."""
+    raw: list[Any] = e.get("unread") or []
+    unread = [u for u in raw if isinstance(u, str)]
+    if not is_list(e["read"]) or not unread:
+        return None
+    best: tuple[str, list[str]] | None = None
+    for r in arr(e["read"]):
+        if not isinstance(r, str):
+            continue
+        over = [u for u in unread if u != r and _alike(u) == _alike(r)]
+        if over and (best is None or len(over) >= len(best[1])):
+            best = (r, over)
+    return None if best is None else {"took": best[0], "over": best[1]}
 
 
 def _declared(e: dict[str, Any]) -> list[tuple[str, str]]:
@@ -73,10 +131,11 @@ def lineage_of(
     ``index`` ``None``. Empty with no ``root`` or no entry at it.
 
     The walk has two phases. The first follows only what the record names (``rested_on``,
-    ``refs``, ``row``, ``cause``). The second then follows, from each entry the first found no
-    such hop for, the reads its design declares, each ``declared``, and from the entries
-    those reach what their records name, so a ref a record names is never taken by a
-    declared hop."""
+    ``refs``, ``read``, ``row``, ``cause``). The second then follows, from each entry the first
+    found no such hop for and that holds no ``read``, the reads its design declares, each
+    ``declared``, and from the entries those reach what their records name, so a ref a record
+    names is never taken by a declared hop, and an entry whose ``read`` is empty rests on
+    nothing."""
     by_ref = {e["ref"]: e for e in entries}
 
     def find(ref: str) -> dict[str, Any] | None:
@@ -107,7 +166,7 @@ def lineage_of(
             )
             if e is not None:
                 followed = _followed(e, design, providers)
-                if not followed:
+                if not followed and e["read"] is None:
                     if declared:
                         followed = _declared(e)
                     else:

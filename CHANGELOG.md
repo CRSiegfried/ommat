@@ -13,9 +13,11 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
   - the tool sources asked and held back, each with the rule that decided it;
   - the bounds cleared, closest first;
   - the ungated tool sources and the answer counts.
+- Each turn outline entry holds `read`, `hops`, the hops the lineage takes from it, and, paired, `unread`, the declared reads its `read` leaves out, and `branch`: the read that the most of its unread refs are alike, of its level and last path segment, as `took`, and those refs as `over`
 
 ### Changed
 
+- The outline is version 9, where it was 8, and the lens draws version 9. Its lineage follows a rule's `read` where the entry holds it, an empty one included, as `via` `"read"` for each ref no derivation item names, keeping `rested_on`, and falls back to the declared reads only for an entry with no `read`: a table's, and one in a record before format 12.
 - The record is format 12, where it was 11, and `RECORD_FORMATS` is 1 to 12. Each entry a function rule's call writes holds `read` beside `derivation`: the declared refs the rule read through its read view, by `read` or `require`, each once, in the order first read, as spelled, never a grounded ref. A `candidate` or `candidate.f` read is listed as its set's ref, and a read of a grounded declared ref that gives the `dict` by candidate lists its set's ref after it. A read that gives a marker counts, as do the reads before a raise; an undeclared read and a parameter do not. A table's entry holds no `read`. The reader requires `read`, a list of distinct strings holding no grounded ref, on each format-12 entry holding `derivation`, and refuses it on any other entry and in a record before format 12. **Every record hash changes.**
 - Replay compares `read` as it compares `derivation`, so a rerun whose rule reads otherwise is an `entry` finding. Against a record before format 12 it leaves the rerun's `read` out of the comparison, so a format-11 record still replays under its own design with no finding, and `deciding_inputs` and `question_reach` do not refuse it `baseline-differs`.
 

@@ -604,6 +604,12 @@ def _entry_lines(e: dict[str, Any], providers: dict[str, Any], on_lineage: bool)
             f"    derivation {d.get('helper')} refs {', '.join(d.get('refs', []))}"
             f"  rested on {', '.join(d.get('rested_on', [])) or 'nothing'}"
         )
+    if e["read"] is not None:
+        out.append(f"    read {', '.join(map(str, arr(e['read']))) or 'nothing'}")
+    if e["unread"]:
+        out.append(f"    left unread {', '.join(e['unread'])}")
+    if e["branch"]:
+        out.append(f"    took {e['branch']['took']} over {', '.join(e['branch']['over'])}")
     if e["rows"] is not None:
         out.append(f"    rows {', '.join(map(str, e['rows'])) or 'none'}")
     provider = providers.get(base_of(e["ref"]) or "", "?")
