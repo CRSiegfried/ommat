@@ -13,6 +13,7 @@ import pytest
 
 import outline_showcase as showcase
 from designs import full
+from ledger_logs import unread
 from ommat import (
     DefectWarning,
     FindingKind,
@@ -103,7 +104,7 @@ def test_a_stored_record_reads_to_its_own_bytes_and_pairs_with_its_design(name: 
 @pytest.mark.parametrize("name", list(RECORDS))
 def test_the_turn_the_tests_decide_is_the_stored_one_as_a_policy_free_record(name: str) -> None:
     written = read_record(showcase.policy_free_record(name, RECORDS[name]))
-    assert written.log[0]["format"] == 11
+    assert written.log[0]["format"] == 12
     assert written.log == live(name).log
 
 
@@ -137,8 +138,10 @@ def test_a_stored_record_replays_under_todays_design_as_a_design_mismatch(name: 
         }
     ]
     assert rerun is not None
-    # The fixture gives back the answers, not the call's profile, so only the entries agree.
-    assert rerun.entries == record(name).entries
+    # The fixture gives back the answers, not the call's profile, so only the entries agree,
+    # the rerun's holding the ``read`` a format-10 record does not.
+    entries = record(name).entries
+    assert unread(list(rerun.entries.values())) == list(entries.values())
 
 
 def test_the_stored_idia_turn_names_its_policy_and_pairs_with_its_design() -> None:
@@ -152,7 +155,7 @@ def test_the_stored_idia_turn_names_its_policy_and_pairs_with_its_design() -> No
     assert read.log[0]["hash"] == design_key(design)
     assert turn_outline(data, design)["paired"] is True
     today = read_record((Path(__file__).parent / "idia_logs" / "turn.record.json").read_bytes())
-    assert today.log[0]["format"] == 11
+    assert today.log[0]["format"] == 12
     assert "policy" not in today.log[1]
     assert "certificate_cap" not in today.log[1]["settings"]
-    assert today.log[2:] == read.log[2:]
+    assert unread(today.log[2:]) == read.log[2:]

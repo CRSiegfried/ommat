@@ -157,15 +157,15 @@ UNCLEAR = {"q:spam": {"yes": 0.52, "no": 0.48}, "t:body": "text of the mail"}
 REPLIES: dict[str, object] = {"ask": returns(SPAM), "look": returns({"t:size": 4})}
 
 GOLDEN_DESIGN = "sha256:feafdeb0e62b157d4a6376ab41809b77a2a6e4c1d9ee0b5f92101996e67357d7"
-GOLDEN_RECORD = "sha256:425f22574e268dc325fd110d6699ba62f029dd5daa4ba97199d1b504d6056627"
-GOLDEN_BROKEN = "sha256:b8bcc318d4cb9dd3f24fc878dbf11667aadda025e5fa243b520e06c991963122"
+GOLDEN_RECORD = "sha256:290188f8f998fd2b6d3705a9eb1fdf994820a88daa90b1fb35e1d4ce6ede93a3"
+GOLDEN_BROKEN = "sha256:5e5acd426ded86c578cb79699c879829b6d9e11b180101b33a0c1cc96f65c147"
 GOLDEN_CANCELLED = (
     "sha256:9cf8b877ff52d10cb2ae1dbd6fc4c65bc2de61a5d7b89cb9dbc45bd8a0003614",
-    "sha256:90b7d90f1213731d440625c9db3ddd21aaa59436682d2c84455731d2900720aa",
+    "sha256:9e13c11b7dfac8ce16d7cff79e98b6b001b0b2f66dc639c9d363e6cfa5a336b5",
 )
 GOLDEN_UNDECIDED = (
     "sha256:901a24a6818ab9256b9aaafdecb27579f81ab2e5c2a3989d3207b22991002f79",
-    "sha256:98c8ecda17c7a65d033c2cb5a8d6eefec1c02754ecc2439c9b097049703777af",
+    "sha256:228115e0014b74f91a8a74c164851887c2040758e31fe53cb36ad1fbd10f7ea6",
 )
 """Each a pair: the design hash, then the record hash."""
 
@@ -310,6 +310,8 @@ def test_a_turn_returns_a_decision_whose_record_holds_every_stage() -> None:
 def test_the_golden_record() -> None:
     record = go().record
     assert LOADED.design_hash == GOLDEN_DESIGN
+    reads = {i["ref"]: i["read"] for i in record.log if i["item"] == "entry" and "read" in i}
+    assert reads == {"d:echo": ["t:state.subject"], "d:route": ["q:spam"], "d:act": ["d:route"]}
     assert record.record_hash == GOLDEN_RECORD
 
 
@@ -395,7 +397,7 @@ def test_the_golden_hashes_hold_under_every_hash_seed(seed: str) -> None:
 
 def test_the_design_and_settings_items_bytes() -> None:
     log = go().record.log
-    assert log[0] == {"item": "design", "hash": LOADED.design_hash, "format": 11, "helpers": 4}
+    assert log[0] == {"item": "design", "hash": LOADED.design_hash, "format": 12, "helpers": 4}
     assert log[1] == {
         "item": "settings",
         "settings": {

@@ -62,6 +62,7 @@ from ommat._values import (
     POLICY_FORMAT,
     PRECISION_FORMAT,
     PROFILE_FORMAT,
+    READ_FORMAT,
     RECORD_FORMATS,
     SETS_FORMAT,
     SHAPE_LEAF,
@@ -339,9 +340,18 @@ _LIST = _kind(lambda v: type(v) is list, "a list")
 _STR_OR_NULL = _kind(lambda v: v is None or type(v) is str, "a string or null")
 _INT_OR_NULL = _kind(lambda v: v is None or type(v) is int, "an integer or null")
 _NUMBER_OR_NULL = _kind(lambda v: v is None or _is_number(v), "a number or null")
-_STRINGS = _kind(
-    lambda v: type(v) is list and all(type(s) is str for s in cast("list[Any]", v)),
-    "a list of strings",
+
+
+def _is_strings(v: Any) -> bool:
+    return type(v) is list and all(type(s) is str for s in cast("list[Any]", v))
+
+
+_STRINGS = _kind(_is_strings, "a list of strings")
+
+
+_DISTINCT_STRINGS = _kind(
+    lambda v: _is_strings(v) and len(set(cast("list[str]", v))) == len(v),
+    "a list of distinct strings",
 )
 
 
@@ -661,7 +671,13 @@ def _entry_shape(item: dict[str, Any], where: str) -> None:
         item,
         where,
         {"item": _STR, "ref": _STR, "round": _INT, "call": _INT_OR_NULL},
-        {"value": _value, "marker": _marker, "rows": _LIST, "derivation": _LIST},
+        {
+            "value": _value,
+            "marker": _marker,
+            "rows": _LIST,
+            "derivation": _LIST,
+            "read": _DISTINCT_STRINGS,
+        },
     )
     if ("value" in item) == ("marker" in item):
         raise _LedgerError(f"{where} has both value and marker, or neither")
@@ -672,6 +688,17 @@ def _entry_shape(item: dict[str, Any], where: str) -> None:
         level = None
     if level == "q" and "value" in item:
         _answer(item["value"], f"{where}'s 'value'")
+
+
+def _check_read(item: dict[str, Any], fmt: int, where: str) -> None:
+    """An entry's ``read``: held from format 12 by each entry holding ``derivation``, and by no
+    other entry, nor by any before it."""
+    if "read" in item and fmt < READ_FORMAT:
+        raise _LedgerError(f"{where} holds read, which a format-{fmt} record does not")
+    if "read" in item and "derivation" not in item:
+        raise _LedgerError(f"{where} holds read with no derivation")
+    if "read" not in item and "derivation" in item and fmt >= READ_FORMAT:
+        raise _LedgerError(f"{where} holds derivation with no read")
 
 
 def _verdict_shape(item: dict[str, Any], where: str) -> None:
@@ -845,15 +872,17 @@ def _cause_refs(cause: Any, place: str) -> list[tuple[str, Any, bool]]:
 def _ref_places(
     kind: str, item: dict[str, Any], fmt: int = SETS_FORMAT
 ) -> list[tuple[str, Any, bool]]:
-    """Each place of an item that redaction rewrites a grounded ref in: an entry's ref, a
-    cause's refs, an origin's ref, a requirement's ref and a failure's ref, each with whether
-    it may hold a grounded ref: an entry's ref and every cause's refs, wherever the cause
-    stands, may. The item has passed its shape check."""
+    """Each place of an item that redaction rewrites a grounded ref in, and an entry's
+    ``read``, which holds none: an entry's ref, a cause's refs, an origin's ref, a
+    requirement's ref and a failure's ref, each with whether it may hold a grounded ref: an
+    entry's ref and every cause's refs, wherever the cause stands, may. The item has passed
+    its shape check."""
     places: list[tuple[str, Any, bool]] = []
     if kind == "entry":
         places.append(("its ref", item["ref"], True))
         if "marker" in item:
             places += _cause_refs(item["marker"]["cause"], "its marker's cause")
+        places += [("its read", r, False) for r in item.get("read", ())]
     elif kind == "call" and type(item["outcome"]) is dict:
         places += _cause_refs(item["outcome"]["failed"], "its outcome's cause")
     elif kind == "cause":
@@ -1540,8 +1569,9 @@ class Ledger:
 
     def _check_format(self, kind: str, item: dict[str, Any], where: str) -> None:
         """Refuse a form the log's format does not have: a cause code outside its set, a
-        ``certificate`` item or a ``certificate_cap`` run setting from format 11, a
-        call item's precision before format 3 or its absence from it, a precision other than an
+        ``certificate`` item or a ``certificate_cap`` run setting from format 11, an entry's
+        ``read`` before format 12, beside no ``derivation`` or missing beside one, a call
+        item's precision before format 3 or its absence from it, a precision other than an
         integer or null before format 5, a call item's ``snapshot`` from format 5 or the
         profile's members before it, and a described label before format 3. Before the design
         item every kind is refused by the order check."""
@@ -1566,6 +1596,8 @@ class Ledger:
             _check_cap(item["settings"], fmt, where)
         if kind == "entry" and item["ref"] == _STATE and "marker" in item:
             _check_broken(item, fmt, where)
+        if kind == "entry":
+            _check_read(item, fmt, where)
         if kind != "call":
             return
         if fmt >= PRECISION_FORMAT and "precision" not in item:

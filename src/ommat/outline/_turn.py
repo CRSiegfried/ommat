@@ -26,7 +26,16 @@ from ommat.outline._common import (
     parsed,
 )
 from ommat.outline._design import params_of, providers_of, reads_of, wording_of
-from ommat.outline._path import lineage_of, nearest_bounds, summary_nearest, summary_of, ties_of
+from ommat.outline._path import (
+    branch_of,
+    hops_of,
+    lineage_of,
+    nearest_bounds,
+    summary_nearest,
+    summary_of,
+    ties_of,
+    unread_of,
+)
 from ommat.outline._review import review_of
 from ommat.outline._text import why_of
 
@@ -295,6 +304,7 @@ def _entry(idx: int, item: dict[str, Any], policy: str | None) -> dict[str, Any]
         "value": item.get("value"),
         "marker": item.get("marker"),
         "derivation": item.get("derivation"),
+        "read": item.get("read"),
         "rows": item.get("rows"),
         "policy": policy is not None and item.get("ref") == policy,
     }
@@ -311,6 +321,8 @@ def _pair_entry(e: dict[str, Any], design: dict[str, Any], providers: dict[str, 
     if provider in rules:
         rule = obj(rules[provider])
         e["declared_reads"] = reads_of(rule)
+        e["unread"] = unread_of(e)
+        e["branch"] = branch_of(e)
         e["declared_params"] = params_of(rule)
         e["target"] = rule.get("target")
     elif provider in sources and base is not None:
@@ -330,10 +342,11 @@ def _pair_entry(e: dict[str, Any], design: dict[str, Any], providers: dict[str, 
 def turn_outline(record_document: object, design_document: object = None) -> dict[str, Any]:
     """One record document, ``bytes`` or parsed, as a plain dict of fixed shape: header,
     settings, state, rounds of calls and entries, the decision and, when undecided, the
-    escalation. With the design document it ran under, each entry gains its declared reads,
-    inputs and leaves, each question its wording and targets, and each entry the bounds its
-    design declares for it, with the distance to each; ``absent`` lists the refs the design
-    provides that no entry wrote, ``review`` sorts each source and table row by what the turn
+    escalation. Each entry holds its ``hops``, what its record names it rests on. With the
+    design document it ran under, each entry gains its declared reads, those its ``read``
+    leaves out, inputs and leaves, each question its wording and targets, and each entry the
+    bounds its design declares for it, with the distance to each; ``absent`` lists the refs the
+    design provides that no entry wrote, ``review`` sorts each source and table row by what the turn
     did with it, and ``nearest_bounds`` lists every bound nearest first. The
     ``lineage`` from the decision back to what it rests on and the one-line ``summary`` are
     computed from the documents alone. A record ``read_record`` refuses is read raw."""
@@ -415,6 +428,8 @@ def turn_outline(record_document: object, design_document: object = None) -> dic
             _pair_entry(e, design, design_providers)
         written = {base_of(r) for r in entries}
         absent = sorted(r for r in providers_of(design) if base_of(r) not in written)
+    for e in all_entries:
+        e["hops"] = hops_of(e, design, design_providers)
     lineage = lineage_of(all_entries, policy, design, design_providers)
 
     st = entries.get(STATE)
@@ -429,6 +444,7 @@ def turn_outline(record_document: object, design_document: object = None) -> dic
             "marker": d.get("marker"),
             "rows": d.get("rows"),
             "derivation": d.get("derivation"),
+            "read": d.get("read"),
         }
     esc, found_defects = None, None
     if record is not None:

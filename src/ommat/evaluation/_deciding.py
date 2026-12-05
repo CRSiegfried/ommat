@@ -17,7 +17,8 @@ A trial the form refuses at its target, ``null-call``, ``failed-call``, ``not-fo
 ``candidate-rule``, is not run; any other refusal propagates. A run trial whose replay gives
 ``stale-question`` is undetermined, whatever else it finds. A run trial changes the entry when
 replay gives an ``entry`` finding at its ref whose value, or marker kind and cause code, differ;
-``rows``, ``derivation``, ``round`` or a cause's refs alone are no change, at every ref alike.
+``rows``, ``derivation``, ``read``, ``round`` or a cause's refs alone are no change, at every
+ref alike.
 
 A read is ``deciding`` when a run trial, not undetermined, changes the entry; else
 ``not-determined`` when no trial ran, as for a ``candidate`` read, which no form reaches, or one

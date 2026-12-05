@@ -4,6 +4,28 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- The lens's Turn view opens with the verdict and a What happened section, before what the turn was given. The section holds the story below and, for a record naming no policy, a menu of its end rules from which the reader picks the result. It defaults to the end rule with the largest upstream, and the pick is kept in the link as `res`.
+- A function policy's derivation lists what it read and what it left unread.
+- Each turn outline entry holds `read`, `hops`, the hops the lineage takes from it, and, paired, `unread`, the declared reads its `read` leaves out, and `branch`: the read that the most of its unread refs are alike, of its level and last path segment, as `took`, and those refs as `over`
+- What happened is a story inferred from the record and design alone, each step left out when they hold nothing for it:
+  - the given text;
+  - each branch point on the result's walk: the read it took, the strings it read before, each followed down to the answer it came from, and how many alike reads it left unread;
+  - the first answer inside the taken read that is not a gate, and the table entries holding a string on the way to it;
+  - each tool call, with the set scalar members of what it was given;
+  - each tool source held back, with its gate's value, those the design puts upstream of neither the taken read nor the result counted apart;
+  - the result text.
+- Gravity lights a turn's story path when its outline holds no lineage: the walk back from the result over each entry's `hops`, its main chain through the branch taken, the answer read inside it and the tool calls, rooted at that answer. Each step's key body wears the step's badge, by lane: `▶` the request, `a1` a branch point's choice, `b1`, `b2`, … the work inside it, a lane of its own (`c1`) for a rule that held a tool back whose reads never reach that work, `■` the result; the hops off the main chain are drawn as design edges, and everything off it, its state ring included, is faded, unless hovered or selected. A question a step names takes a dashed hop from `t:state`, from the design's edge. A tool held back is off the path; the rule that held it back is on it. A story body off the main chain joins it by its own reads, hop by hop within three, else by one dashed hop labelled with the rules between. A turn with neither a lineage nor a hop draws as before.
+- In Turn, each step of the story leads with its badge, and the ref chip for each step's key body in it carries it.
+
+### Changed
+
+- The record is format 12, where it was 11, and `RECORD_FORMATS` is 1 to 12. Each entry a function rule's call writes holds `read` beside `derivation`: the declared refs the rule read through its read view, by `read` or `require`, each once, in the order first read, as spelled, never a grounded ref. A `candidate` or `candidate.f` read is listed as its set's ref, and a read of a grounded declared ref that gives the `dict` by candidate lists its set's ref after it. A read that gives a marker counts, as do the reads before a raise; an undeclared read and a parameter do not. A table's entry holds no `read`. The reader requires `read`, a list of distinct strings holding no grounded ref, on each format-12 entry holding `derivation`, and refuses it on any other entry and in a record before format 12. **Every record hash changes.**
+- The key `l` in Gravity, with a button in the turn panel under a story's path, fades what is off the lit path or shows it in full again; under a story's path the fade is the default, and under a lineage, as before, `l` turns it on. The key `p`, with a button beside it, frames the lit path.
+- The outline is version 9, where it was 8, and the lens draws version 9. Its lineage follows a rule's `read` where the entry holds it, an empty one included, as `via` `"read"` for each ref no derivation item names, keeping `rested_on`, and falls back to the declared reads only for an entry with no `read`: a table's, and one in a record before format 12.
+- Replay compares `read` as it compares `derivation`, so a rerun whose rule reads otherwise is an `entry` finding. Against a record before format 12 it leaves the rerun's `read` out of the comparison, so a format-11 record still replays under its own design with no finding, and `deciding_inputs` and `question_reach` do not refuse it `baseline-differs`.
+
 ## [0.5.1] - 2026-11-29
 
 ### Changed

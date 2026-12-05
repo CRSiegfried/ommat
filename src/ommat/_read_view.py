@@ -2,9 +2,10 @@
 
 One type for both. The component gets ``read``, ``require`` and ``param``.
 Interpret and the lint build the view and read back its ``role``, its ``stops`` and
-``deciding_stop()``, and its ``helper_log()``; the helper library writes the log through
-``open_call`` and ``close_call``. The outcome a stop record gives, weighed against a raise, an
-invalid return and the returned value, is interpret's, not the view's.
+``deciding_stop()``, its ``helper_log()`` and its ``read_log()``; the helper library writes
+the helper log through ``open_call`` and ``close_call``. The outcome a stop record gives,
+weighed against a raise, an invalid return and the returned value, is interpret's, not the
+view's.
 
 A ``when``'s view is given the state's type, its definitions resolved at every depth, and
 reads ``t:state`` by any field path that type gives: one naming a record field at each depth.
@@ -200,6 +201,7 @@ class ReadView:
         "_leaves",
         "_log",
         "_params",
+        "_read",
         "_reads",
         "_role",
         "_sets",
@@ -270,6 +272,7 @@ class ReadView:
         self._leaves = leaves
         self._stops: list[Stop] = []
         self._log: list[_Item] = []
+        self._read: dict[str, None] = {}
         self._depth = 0
         self._closed = False
 
@@ -278,7 +281,8 @@ class ReadView:
     def read(self, ref: str) -> Any:
         """The value or marker of a ref of the read set, whole or by field path. A marker at
         the path's base is returned; a null on the path makes the read null. The value is the
-        board's own, not a copy: a component does not change a value it reads."""
+        board's own, not a copy: a component does not change a value it reads. A read whose
+        path resolves joins the read log (§read-log)."""
         self._open()
         key = string_data(ref) if issubclass(type(ref), str) else None  # pyright: ignore[reportUnnecessaryIsInstance]
         path = None if key is None else self._reads.get(key)
@@ -286,19 +290,23 @@ class ReadView:
             path = self._state_path(key)
         if path is None:
             self._stop(_UndeclaredStop(UndeclaredRead.of(ref, Access.read)))
+        assert key is not None
         if path.base == _CANDIDATE:
             assert self._current is not None
             current = self._current
+            self._read.setdefault(current.set_ref)
             return (
                 walk(current.member, path.fields, string_data(ref))
                 if path.fields
                 else current.value
             )
+        self._read.setdefault(key)
         if path.base in self._grounded and path.base not in self._board:
             if self._own(path.base):
                 assert self._current is not None
                 entry = self._board[grounded_ref(path.base, self._current.value)]
                 return walk(entry, path.fields, string_data(ref))
+            self._read.setdefault(self._grounded[path.base])  # its candidates are read with it
             return self._per_candidate(path.base)
         return walk(self._board[path.base], path.fields, string_data(ref))
 
@@ -399,6 +407,14 @@ class ReadView:
     def helper_log(self) -> tuple[DerivationItem, ...]:
         """The helper and combinator calls, in call order, as a frozen copy."""
         return tuple(DerivationItem(i.helper, i.refs, i.rested_on) for i in self._log)
+
+    def read_log(self) -> tuple[str, ...]:
+        """The declared refs read, by ``read`` or ``require``, each once, in the order first
+        read, as spelled: a ``candidate`` or ``candidate.f`` read as its set's ref, and a read
+        of a per-candidate question over another set followed by that set's ref, which it
+        reads. A read whose path resolves counts, a marker returned included; an undeclared
+        read is a stop and none."""
+        return tuple(self._read)
 
 
 def open_call(view: ReadView, helper: str, refs: Sequence[str]) -> int | None:

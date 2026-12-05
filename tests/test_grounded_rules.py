@@ -408,6 +408,29 @@ def test_a_helper_given_a_candidate_read_names_the_sets_ref() -> None:
     assert item["derivation"] == [{"helper": "unique", "refs": [SET], "rested_on": [SET]}]
 
 
+def test_a_grounded_rules_read_names_the_sets_ref_and_its_own_declared_ref() -> None:
+    """``candidate`` and ``candidate.age`` are read as the set's ref, once; the candidate's own
+    entry by its declared ref, never grounded; a raise keeps what was read before it."""
+    e = entries(decided([BO, ZOE, ANA]))
+    for name in ("Bo", "Zoë", "Ana"):
+        assert e[grounded_ref(FIT, name)]["read"] == [SET, OUT]
+    assert e[grounded_ref(FIT, "Zoë")]["marker"]["cause"]["code"] == "raised"
+    assert all("read" not in e[grounded_ref(LEVEL, n)] for n in ("Bo", "Zoë", "Ana"))
+
+
+def test_a_read_of_a_grounded_rules_declared_ref_names_its_set_after_it() -> None:
+    e = entries(decided())
+    assert e["d:summary"]["read"] == [FIT, SET]
+    assert e["d:act"]["read"] == [FIT, SET]
+    assert entries(decided([]))["d:summary"]["read"] == [FIT, SET]
+
+
+def test_a_read_of_the_marker_at_a_grounded_rules_declared_ref_names_no_set() -> None:
+    e = entries(decided([{"name": "raise", "age": 1}]))
+    assert "read" not in e[FIT]
+    assert e["d:summary"]["read"] == [FIT]
+
+
 def test_the_act_rule_reads_a_grounded_rules_declared_ref_as_a_dict() -> None:
     record = decided()
     assert entries(record)["d:act"]["value"] == "fit: {'Bo': 'Bo:yes', 'Ana': 'Ana:yes'}"

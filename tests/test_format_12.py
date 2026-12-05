@@ -1,15 +1,18 @@
 """A stored format-12 design, the first that names no policy, and the format-11 records turns
 under it wrote, read under their own rules: a decided turn, whose ``settings`` item names no
-policy, and a broken entry, whose log ends at its ``t:state`` entry. The design's one function is
+policy, and a broken entry, whose log ends at its ``t:state`` entry. Record format 12, the first
+whose entry holding ``derivation`` holds ``read``: today's engine writes the stored turns with
+it, and the ledger requires it there and refuses it elsewhere. The design's one function is
 defined here, so its source hash is this file's."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from ledger_logs import rehashed
+from ledger_logs import rehashed, unread
 from ommat import (
     CallResult,
     DefectWarning,
@@ -19,6 +22,7 @@ from ommat import (
     InvalidRecord,
     LoadedDesign,
     Question,
+    Record,
     Rule,
     Source,
     SourceCall,
@@ -32,6 +36,7 @@ from ommat import (
     replay_sync,
 )
 from ommat import types as t
+from ommat.evaluation import deciding_inputs_sync, question_reach_sync
 from ommat.helpers import pick_with_margin
 
 FORMAT_12 = Path(__file__).parent / "format_12"
@@ -146,7 +151,17 @@ def test_a_stored_format_11_record_replays_under_its_design_with_no_finding() ->
     rerun, findings = replay_sync(record, loaded())
     assert findings == []
     assert rerun is not None
-    assert rerun.log == record.log
+    # The rerun is written at today's format, its rule's entry holding ``read``.
+    assert rerun.log[0] == {**record.log[0], "format": 12}
+    assert unread(rerun.log[1:]) == record.log[1:]
+    assert rerun.entries["d:route"]["read"] == ["q:spam"]
+
+
+def test_the_evaluation_jobs_take_a_stored_format_11_record_as_a_clean_baseline() -> None:
+    record = read_record(stored("record"))
+    assert deciding_inputs_sync(record, loaded(), "d:route") == {"q:spam": "deciding"}
+    reach = question_reach_sync([record], loaded(), refs=["d:act"])
+    assert reach["questions"]["q:spam"]["status"] == "live"
 
 
 def test_a_stored_format_11_broken_entry_ends_at_its_t_state_entry() -> None:
@@ -165,14 +180,25 @@ def test_a_stored_format_11_broken_entry_ends_at_its_t_state_entry() -> None:
     assert replay_sync(record, loaded()) == (None, [{"kind": FindingKind.nothing_to_replay}])
 
 
-def test_the_stored_records_are_what_today_s_engine_writes() -> None:
-    """Holds while the engine writes format 11; the stored records outlive it."""
-    design = loaded()
-    decided = decide_sync(design, DECIDED_STATE, {"mail": mail}).record
-    assert decided.log == read_record(stored("record")).log
+def today(state: dict[str, Any]) -> Record:
+    """Today's record of the stored design's turn over ``state``."""
+    return decide_sync(loaded(), state, {"mail": mail}).record
+
+
+def test_todays_engine_writes_the_format_11_records_at_format_12_with_read() -> None:
+    """The stored logs with format 12 and ``read`` on the function rule's entry alone: the
+    table's has none, and the broken entry writes no rule's."""
+    decided = today(DECIDED_STATE)
     with pytest.warns(DefectWarning):
-        broken = decide_sync(design, BROKEN_STATE, {"mail": mail}).record
-    assert broken.log == read_record(stored("broken.record")).log
+        broken = today(BROKEN_STATE)
+    for written, name in ((decided, "record"), (broken, "broken.record")):
+        log = read_record(stored(name)).log
+        assert written.log[0] == {**log[0], "format": 12}
+        assert unread(written.log[1:]) == log[1:]
+    reads = {i["ref"]: i["read"] for i in decided.log if "read" in i}
+    assert reads == {"d:route": ["q:spam"]}
+    assert "derivation" not in decided.entries["d:act"]
+    assert all("read" not in i for i in broken.log)
 
 
 def edited(name: str, change: Any) -> bytes:
@@ -219,3 +245,62 @@ def test_a_format_11_record_holding_the_settled_code_is_an_invalid_record() -> N
 
     with pytest.raises(InvalidRecord, match="code 'settled' is not in format 11's cause set"):
         read_record(edited("broken.record", settled))
+
+
+# ---------------------------------------------------------------------------------------------
+# The ledger's read member
+
+
+def rewritten(record: Record, ref: str, change: Callable[[dict[str, Any]], object]) -> bytes:
+    """``record``'s document with the entry at ``ref`` changed in place by ``change``, and
+    rehashed."""
+    doc = json.loads(record.document)
+    change(next(i for i in doc["log"] if i["item"] == "entry" and i["ref"] == ref))
+    return json.dumps(rehashed(doc)).encode()
+
+
+def test_a_format_12_entry_holding_derivation_and_no_read_is_an_invalid_record() -> None:
+    data = rewritten(today(DECIDED_STATE), "d:route", lambda e: e.pop("read"))
+    with pytest.raises(InvalidRecord, match=r"item \d+ \(entry\) holds derivation with no read"):
+        read_record(data)
+
+
+def test_a_format_12_entry_holding_read_and_no_derivation_is_an_invalid_record() -> None:
+    data = rewritten(today(DECIDED_STATE), "d:act", lambda e: e.update(read=["d:route"]))
+    with pytest.raises(InvalidRecord, match=r"\(entry\) holds read with no derivation"):
+        read_record(data)
+
+
+def test_a_format_11_entry_holding_read_is_an_invalid_record() -> None:
+    def read(log: list[dict[str, Any]]) -> None:
+        next(i for i in log if i.get("ref") == "d:route")["read"] = ["q:spam"]
+
+    with pytest.raises(InvalidRecord, match="holds read, which a format-11 record does not"):
+        read_record(edited("record", read))
+
+
+@pytest.mark.parametrize(
+    ("read", "says"),
+    [
+        ("q:spam", "is not a list of distinct strings"),
+        ([1], "is not a list of distinct strings"),
+        ([None], "is not a list of distinct strings"),
+        (["q:spam", "q:spam"], "is not a list of distinct strings"),
+        (['q:spam["a"]'], """its read 'q:spam\\["a"\\]' is a grounded ref, which it never"""),
+    ],
+)
+def test_a_format_12_read_other_than_distinct_ungrounded_strings_is_refused(
+    read: object, says: str
+) -> None:
+    data = rewritten(today(DECIDED_STATE), "d:route", lambda e: e.update(read=read))
+    with pytest.raises(InvalidRecord, match=says):
+        read_record(data)
+
+
+def test_a_format_12_read_naming_any_string_in_any_order_reads() -> None:
+    """The ledger checks the member's shape; replay checks what it names."""
+    data = rewritten(today(DECIDED_STATE), "d:route", lambda e: e.update(read=["x", "t:state"]))
+    record = read_record(data)
+    assert record.entries["d:route"]["read"] == ["x", "t:state"]
+    _, findings = replay_sync(record, loaded())
+    assert [(f["kind"], f["ref"]) for f in findings] == [(FindingKind.entry, "d:route")]

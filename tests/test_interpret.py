@@ -240,6 +240,7 @@ def test_a_design_with_no_source_stops_after_round_0_with_no_round_item() -> Non
             "call": None,
             "value": True,
             "derivation": [],
+            "read": [],
             "order": {},
         },
         {
@@ -249,6 +250,7 @@ def test_a_design_with_no_source_stops_after_round_0_with_no_round_item() -> Non
             "call": None,
             "value": 5,
             "derivation": [],
+            "read": ["t:state.subject"],
             "order": {},
         },
     ]
@@ -290,6 +292,7 @@ def test_one_working_round_is_round_1_with_its_call_entries_rules_and_round_item
             "call": None,
             "value": True,
             "derivation": [],
+            "read": [],
             "order": {},
         },
         {
@@ -334,6 +337,7 @@ def test_one_working_round_is_round_1_with_its_call_entries_rules_and_round_item
             "derivation": [
                 {"helper": "pick_with_margin", "refs": ["q:spam"], "rested_on": ["q:spam"]}
             ],
+            "read": ["q:spam"],
             "order": {},
         },
         {"item": "round", "round": 1, "cost": 2, "deadline": False},

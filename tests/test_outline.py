@@ -20,7 +20,7 @@ from ommat._canonical import ordered
 from ommat.outline import design_outline, render_design, render_turn, turn_outline
 from ommat.outline.__main__ import main
 from ommat.outline._common import base_of
-from ommat.outline._path import precise_refs, root_chain
+from ommat.outline._path import branch_of, precise_refs, root_chain
 
 TESTS = Path(__file__).parent
 FORMAT_10 = TESTS / "format_10"
@@ -43,8 +43,10 @@ QUESTION_KEYS = {
     *("reference_date", "target", "latent_targets", "wording"),
 }
 ENTRY_KEYS = {
-    *("ref", "index", "round", "call", "holds", "value", "marker", "derivation", "rows"),
-    *("policy", "declared_reads", "declared_params", "declared_inputs", "wording", "target"),
+    *("ref", "index", "round", "call", "holds", "value", "marker", "derivation", "read", "rows"),
+    *("policy", "hops", "declared_reads", "unread", "branch", "declared_params"),
+    *("declared_inputs",),
+    *("wording", "target"),
     *("latent_targets", "bounds", "bounds_reason", "nearest"),
 }
 BOUND_KEYS = {
@@ -58,6 +60,8 @@ CALL_KEYS = {
 }
 PAIRED = (
     "declared_reads",
+    "unread",
+    "branch",
     "declared_params",
     "declared_inputs",
     "wording",
@@ -160,7 +164,7 @@ def test_every_fixture_prints_as_text_and_json(
         assert text.endswith("\n")
         assert text == render(json.loads(ordered(outline)))  # the text is the outline's
         assert json.loads(ordered(outline)) == outline
-        assert outline["outline_version"] == 8
+        assert outline["outline_version"] == 9
     if record is not None and design is not None:
         assert turn_outline(record, design)["design_hash_matches"] is True
 
@@ -639,10 +643,12 @@ def test_an_unpaired_turn_holds_no_design_derived_member(shown: dict[str, Any]) 
     assert {k: v for k, v in alone.items() if k not in drop} == {
         k: v for k, v in paired.items() if k not in drop
     }
+    # A table's entry follows its hit rows' inputs only paired.
     for a, p in zip(entries(alone), entries(paired), strict=True):
-        assert {k: v for k, v in a.items() if k not in PAIRED} == {
-            k: v for k, v in p.items() if k not in PAIRED
+        assert {k: v for k, v in a.items() if k not in (*PAIRED, "hops")} == {
+            k: v for k, v in p.items() if k not in (*PAIRED, "hops")
         }
+        assert a["hops"] == p["hops"] or p["rows"] is not None
     assert "no design paired" in render_turn(alone)
 
 
@@ -994,6 +1000,137 @@ def test_a_ref_the_record_names_keeps_its_hop_when_a_declared_read_also_reaches_
     # the marker's cause names q:triage/hazard, which keeps its ``cause`` hop.
     assert ("q:triage/hazard", "cause", "d:route") in path_of(idia)
     assert all(via != "declared" for _, via, _ in path_of(idia))
+
+
+def with_reads(record: bytes, reads: dict[str, list[str]]) -> dict[str, Any]:
+    """A stored record, hand-edited so each entry at a ref of ``reads`` holds that ``read``,
+    which the outline reads raw."""
+    doc: dict[str, Any] = json.loads(record)
+    for item in doc["log"]:
+        if item.get("ref") in reads:
+            item["read"] = reads[item["ref"]]
+    return doc
+
+
+def hops(o: dict[str, Any], ref: str) -> list[tuple[str, str]]:
+    return [(h["ref"], h["via"]) for h in entry(o, ref)["hops"]]
+
+
+def test_a_rule_s_read_is_a_hop_and_an_empty_read_rests_on_nothing() -> None:
+    record, design = showcase.stored("plain.record"), showcase.stored("plain.design")
+    reads = {"d:verdict": ["d:flag"], "d:flag": ["q:urgent"]}
+    read = turn_outline(with_reads(record, reads), design)
+    # What the rules read is followed, never what they declare.
+    assert path_of(read) == [
+        ("d:verdict", None, None),
+        ("d:flag", "read", "d:verdict"),
+        ("q:urgent", "read", "d:flag"),
+    ]
+    assert [p["ref"] for p in root_chain(read["lineage"])] == ["d:verdict", "d:flag", "q:urgent"]
+    assert precise_refs(read["lineage"]) == {"d:verdict", "d:flag", "q:urgent"}
+    assert entry(read, "d:verdict")["unread"] == ["q:urgent", "t:state.subject"]
+    assert entry(read, "d:flag")["unread"] == []
+    text = render_turn(read)
+    assert "    read d:flag\n    left unread q:urgent, t:state.subject\n" in text
+    assert "\n  <- d:flag  " in text
+    assert "  (read)\n" in text
+    # An empty read is a record that the rule read nothing: no declared hop is taken.
+    empty = turn_outline(with_reads(record, {"d:verdict": [], "d:flag": []}), design)
+    assert path_of(empty) == [("d:verdict", None, None)]
+    assert hops(empty, "d:verdict") == []
+    assert entry(empty, "d:verdict")["unread"] == ["d:flag", "q:urgent", "t:state.subject"]
+    assert "    read nothing\n    left unread d:flag, q:urgent, t:state.subject\n" in render_turn(
+        empty
+    )
+
+
+def _read_by(read: list[str] | None, unread: list[str] | None) -> dict[str, Any]:
+    return {"read": read, "unread": unread}
+
+
+def test_a_branch_is_the_read_its_unread_are_alike() -> None:
+    """A rule's ``branch`` is the read that the most of its unread refs are alike, of its level
+    and its last path segment, ties to the later read: ``took`` and ``over``. A read and an
+    unread of another level, or of another last segment, are not alike."""
+    reads = ["d:turn/unclear", "d:tool", "d:routed", "d:policy"]
+    unread = ["d:calendar/policy", "d:flashcard/policy", "d:turn/fired"]
+    assert branch_of(_read_by(reads, unread)) == {
+        "took": "d:policy",
+        "over": ["d:calendar/policy", "d:flashcard/policy"],
+    }
+    # a rule and the question of its name are not alike: no branch
+    assert branch_of(_read_by(["d:route", "d:follow_up"], ["q:route"])) is None
+    # the read with the most alike unread wins; a tie goes to the later read
+    most = branch_of(_read_by(["d:a/x", "d:b/y"], ["d:c/x", "d:d/y", "d:e/y"]))
+    tie = branch_of(_read_by(["d:a/x", "d:b/y"], ["d:c/x", "d:d/y"]))
+    assert most is not None
+    assert most["took"] == "d:b/y"
+    assert tie is not None
+    assert tie["took"] == "d:b/y"
+    # a field path's last segment counts: t:state.subject is alike t:mail.subject
+    assert branch_of(_read_by(["t:state.subject"], ["t:mail.subject"])) == {
+        "took": "t:state.subject",
+        "over": ["t:mail.subject"],
+    }
+    # nothing unread, or no read recorded: no branch
+    assert branch_of(_read_by(reads, [])) is None
+    assert branch_of(_read_by(None, unread)) is None
+    assert branch_of(_read_by(reads, None)) is None
+
+
+def test_a_paired_rule_entry_holds_its_branch() -> None:
+    record, design = showcase.stored("plain.record"), showcase.stored("plain.design")
+    o = turn_outline(with_reads(record, {"d:verdict": ["d:flag"]}), design)
+    assert entry(o, "d:verdict")["branch"] is None  # its unread are not alike d:flag
+    assert entry(o, "q:urgent")["branch"] is None  # not a rule's entry
+    entry(o, "d:verdict")["branch"] = {"took": "d:flag", "over": ["d:other/flag"]}
+    assert "    took d:flag over d:other/flag\n" in render_turn(o)
+
+
+def test_read_falls_back_to_declared_reads_only_when_absent() -> None:
+    record, design = showcase.stored("plain.record"), showcase.stored("plain.design")
+    # d:flag holds no read, as before format 12, so its declared read is followed.
+    half = turn_outline(with_reads(record, {"d:verdict": ["d:flag"]}), design)
+    assert path_of(half) == [
+        ("d:verdict", None, None),
+        ("d:flag", "read", "d:verdict"),
+        ("q:urgent", "declared", "d:flag"),
+    ]
+    assert entry(half, "d:flag")["read"] is None
+    assert entry(half, "d:flag")["unread"] is None
+    # A table's entry holds no read: its hit rows are followed, and it has nothing unread.
+    table = turn_outline(showcase.policy_free_record("decided"), showcase.policy_free())
+    assert entry(table, "d:act")["read"] is None
+    assert entry(table, "d:act")["unread"] is None
+    assert ("d:urgency", "row") in hops(table, "d:act")
+    assert hops(table, "d:urgency") == [("q:urgent", "rested_on")]
+    assert entry(table, "d:urgency")["read"] == ["q:urgent"]
+    assert entry(table, "d:urgency")["unread"] == []
+    # Unpaired, a rule's read is still followed, but nothing is known to be unread.
+    alone = turn_outline(showcase.policy_free_record("decided"))
+    assert hops(alone, "d:urgency") == [("q:urgent", "rested_on")]
+    assert entry(alone, "d:urgency")["unread"] is None
+
+
+def test_rested_on_is_kept_and_read_adds_only_what_no_derivation_names() -> None:
+    record, design = showcase.stored("decided.record"), showcase.stored("design")
+    plain = turn_outline(record, design)
+    (derivation,) = entry(plain, "d:urgency")["derivation"]
+    assert derivation["rested_on"] == ["q:urgent"]
+    # Read first, t:state is a hop of its own; q:urgent keeps its finer rested_on hop, and the
+    # hops are in the order read first read them.
+    both = turn_outline(with_reads(record, {"d:urgency": ["t:state.subject", "q:urgent"]}), design)
+    assert hops(both, "d:urgency") == [("t:state.subject", "read"), ("q:urgent", "rested_on")]
+    assert ("q:urgent", "rested_on", "d:urgency") in path_of(both)
+    # A ref a derivation item names, in its refs alone, is not added as a read hop.
+    doc = with_reads(record, {"d:urgency": ["q:urgent"]})
+    for item in doc["log"]:
+        if item.get("ref") == "d:urgency":
+            item["derivation"][0]["rested_on"] = []
+    refs = turn_outline(doc, design)
+    assert hops(refs, "d:urgency") == [
+        (r, "refs") for r in entry(refs, "d:urgency")["derivation"][0]["refs"]
+    ]
 
 
 def test_only_hops_the_record_names_put_an_entry_on_the_lineage() -> None:
@@ -1486,7 +1623,7 @@ def test_a_design_that_names_no_policy_outlines_with_every_key_and_no_policy() -
     named = design_outline(showcase.stored("design"))
     check_shape(o)
     assert set(o) == set(named)
-    assert o["outline_version"] == named["outline_version"] == 8
+    assert o["outline_version"] == named["outline_version"] == 9
     assert (o["policy"], o["policy_node"]) == (None, None)
     assert [n["policy"] for n in o["nodes"]] == [False] * len(o["nodes"])
     assert [n["steps_to_policy"] for n in o["nodes"]] == [None] * len(o["nodes"])
@@ -1509,7 +1646,7 @@ def test_a_record_that_names_no_policy_outlines_with_every_key_and_no_decision(
     named = turn_outline(showcase.stored(f"{turn}.record"), showcase.stored("design"))
     check_shape(o)
     assert set(o) == set(named)
-    assert o["outline_version"] == 8
+    assert o["outline_version"] == 9
     assert o["paired"] is True
     assert o["design_hash_matches"] is True
     assert o["policy"] is None

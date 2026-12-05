@@ -441,10 +441,27 @@ def classes_of(shape: Any, name: str = "content") -> Any:
     return name
 
 
-def before_nameless(doc: dict[str, Any], fmt: int = 10) -> dict[str, Any]:
-    """A current record document made format ``fmt``, before format 11: the format number set
-    and the run settings given ``certificate_cap``, null. Its ``hash`` is left to recompute."""
+def unread(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Log items as a record before format 12 holds them: each entry's ``read`` dropped."""
+    return [
+        {k: v for k, v in i.items() if k != "read"} if i["item"] == "entry" else i for i in items
+    ]
+
+
+def before_read(doc: dict[str, Any], fmt: int = 11) -> dict[str, Any]:
+    """A current record document made format ``fmt``, before format 12: the format number set
+    and each entry's ``read`` dropped. Its ``hash`` is left to recompute."""
     doc["log"][0]["format"] = fmt
+    for item in doc["log"]:
+        if item["item"] == "entry":
+            item.pop("read", None)
+    return doc
+
+
+def before_nameless(doc: dict[str, Any], fmt: int = 10) -> dict[str, Any]:
+    """A current record document made format ``fmt``, before format 11: ``before_read``, then
+    the run settings given ``certificate_cap``, null. Its ``hash`` is left to recompute."""
+    before_read(doc, fmt)
     for item in doc["log"]:
         if item["item"] == "settings":
             item["settings"].setdefault("certificate_cap", None)

@@ -58,18 +58,36 @@ def policy_free(design: str = "design") -> bytes:
     return encode(doc)
 
 
+READS: dict[str, dict[str, list[str]]] = {
+    "decided": {"d:urgency": ["q:urgent"]},
+    "undecided": {"d:urgency": ["q:urgent"]},
+    "level": {"d:urgency": ["q:urgent"]},
+    "broken": {},
+    "plain": {"d:flag": [], "d:verdict": []},
+}
+"""Each stored turn's ``read`` by the ref of each entry holding ``derivation``: what each
+function rule read, which the stored records, written before format 12, do not hold. The
+plain rules read nothing they declare."""
+
+
 def policy_free_record(turn: str, design: str = "design") -> bytes:
     """The stored record ``turn`` as a turn under ``policy_free(design)`` is written: record
-    format 11, its ``design`` item holding that design's hash, its ``settings`` item no
-    ``policy`` and its run settings no ``certificate_cap``, and a broken entry's log ending at
-    its ``t:state`` entry."""
+    format 12, its ``design`` item holding that design's hash, its ``settings`` item no
+    ``policy`` and its run settings no ``certificate_cap``, each entry holding ``derivation``
+    holding its ``read`` from ``READS``, and a broken entry's log ending at its ``t:state``
+    entry."""
     doc: dict[str, Any] = json.loads(stored(f"{turn}.record"))
     log: list[dict[str, Any]] = doc["log"]
-    log[0].update(format=11, hash=design_key(policy_free(design)))
+    log[0].update(format=12, hash=design_key(policy_free(design)))
     del log[1]["policy"], log[1]["settings"]["certificate_cap"]
     state = next(i for i, x in enumerate(log) if x.get("ref") == "t:state")
     if "marker" in log[state]:
         del log[state + 1 :]
+    for n, item in enumerate(log):
+        if item["item"] == "entry" and "derivation" in item:
+            # In its canonical place, before ``order``, so the order the item holds still fits.
+            held = {**item, "read": READS[turn][item["ref"]]}
+            log[n] = {k: held[k] for k in sorted(held) if k != "order"} | {"order": item["order"]}
     return encode(rehashed(doc))
 
 

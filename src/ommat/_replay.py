@@ -38,7 +38,7 @@ from ommat._fixture import Base, FixtureBinding, Keyed, RecordedCalls
 from ommat._ledger import _ITEM_DEPTH, Observer, Record, finished
 from ommat._refs import code_point_sorted
 from ommat._typed import decoded
-from ommat._values import POLICY_FORMAT, type_name
+from ommat._values import POLICY_FORMAT, READ_FORMAT, type_name
 from ommat.helpers import HELPERS
 
 _STATE = "t:state"
@@ -189,14 +189,16 @@ def _entry_findings(
     log: list[dict[str, Any]], rerun: list[dict[str, Any]], loaded: LoadedDesign
 ) -> list[Finding]:
     """An ``entry`` finding per ref, in code-point order, held by either record whose two
-    entries differ, null for a side that holds none."""
+    entries differ, null for a side that holds none. Against a record before format 12, which
+    holds no ``read``, the rerun's entries are compared without theirs."""
     mine = {item["ref"]: item for item in log if item["item"] == "entry"}
     theirs = {item["ref"]: item for item in rerun if item["item"] == "entry"}
     rules = cast("dict[str, Any]", decode(loaded.document))["rules"]
+    unread = log[0]["format"] < READ_FORMAT
     found: list[Finding] = []
     for ref in code_point_sorted({*mine, *theirs}):
         a, b = mine.get(ref), theirs.get(ref)
-        if _differ(a, b):
+        if _differ(a, _unread(b) if unread else b):
             found.append(
                 {
                     "kind": _K.entry,
@@ -218,6 +220,13 @@ def _rule(ref: str, loaded: LoadedDesign, rules: dict[str, Any]) -> dict[str, An
     if declared is None or declared["form"] != "function" or declared["provides"] != ref:
         return None
     return {k: declared[k] for k in ("module", "qualname", "version", "source")}
+
+
+def _unread(item: dict[str, Any] | None) -> dict[str, Any] | None:
+    """An entry as a record before format 12 holds it: without ``read``."""
+    if item is None:
+        return None
+    return {k: v for k, v in item.items() if k != "read"}
 
 
 def _differ(a: dict[str, Any] | None, b: dict[str, Any] | None) -> bool:

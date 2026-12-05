@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from designs import roles
-from ledger_logs import BROKEN_8, CANCEL, CANCELLED, rehashed
+from ledger_logs import BROKEN_8, CANCEL, CANCELLED, before_read, rehashed, unread
 from ommat import (
     Cause,
     EntryRefusal,
@@ -314,6 +314,50 @@ def test_a_copy_with_one_d_entry_changed_gives_exactly_that_entrys_finding() -> 
     ]
     assert found[0]["recorded"]["value"] == "changed"
     assert found[0]["replayed"]["value"] == "hello"
+
+
+def test_a_copy_with_one_entrys_read_changed_gives_exactly_that_entrys_finding() -> None:
+    record = go().record
+    assert entry(record.log, "d:echo")["read"] == ["t:state.subject"]
+    copy_ = edited(record, lambda d: entry(d["log"], "d:echo").update(read=[]))
+    found = findings(copy_)
+    assert found == [
+        {
+            "kind": K.entry,
+            "ref": "d:echo",
+            "recorded": entry(copy_.log, "d:echo"),
+            "replayed": entry(record.log, "d:echo"),
+            "rule": rule_of(LOADED, "echo"),
+        }
+    ]
+    assert found[0]["recorded"]["value"] == found[0]["replayed"]["value"]
+
+
+def test_a_format_11_record_replays_with_no_finding_though_the_rerun_holds_read() -> None:
+    record = go().record
+    old = read_record(rehashed(before_read(json.loads(record.document))))
+    assert old.log[0]["format"] == 11
+    assert all("read" not in i for i in entries(old))
+    rerun, found = run(old)
+    assert found == []
+    assert rerun is not None
+    assert rerun.log[0]["format"] == 12
+    assert entries(rerun) == entries(record)
+    assert unread(entries(rerun)) == entries(old)
+
+
+def test_a_format_11_records_entry_findings_compare_all_but_the_reruns_read() -> None:
+    record = go().record
+
+    def changed(doc: dict[str, Any]) -> None:
+        before_read(doc)
+        entry(doc["log"], "d:echo").update(value="changed")
+
+    old = edited(record, changed)
+    found = findings(old)
+    assert [(f["kind"], f["ref"]) for f in found] == [(K.entry, "d:echo")]
+    # The finding gives the rerun's entry as written, ``read`` included.
+    assert found[0]["replayed"] == entry(record.log, "d:echo")
 
 
 def test_a_finding_is_plain_data_holding_no_record() -> None:

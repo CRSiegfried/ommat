@@ -222,12 +222,12 @@ def test_from_record_answers_a_per_ref_marker_as_unsupported() -> None:
 
 
 GOLDEN_DESIGN = "sha256:58f570c379b3f7de7b88d99e6f7545f2259d7acbe30884d51ff9e53e9cafa229"
-GOLDEN_RECORD = "sha256:a9d2ef3cc5631400e1551aba7e7c9c098f5a1ea6c82d839026f8230634c5db3f"
+GOLDEN_RECORD = "sha256:cce1e4c6014e923d79c6589cb70b95134ca70ede1c4f3f9739b8abac555087f6"
 
 
 def test_the_golden_per_ref_record() -> None:
     record = per_ref_turn()
-    assert record.log[0] == {"item": "design", "hash": GOLDEN_DESIGN, "format": 11, "helpers": 4}
+    assert record.log[0] == {"item": "design", "hash": GOLDEN_DESIGN, "format": 12, "helpers": 4}
     assert "policy" not in record.log[1]
     assert entry(record, "d:report")["value"] == "value, marker, marker"
     assert (record.design_hash, record.record_hash) == (GOLDEN_DESIGN, GOLDEN_RECORD)

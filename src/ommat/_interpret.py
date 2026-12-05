@@ -334,11 +334,13 @@ class _Batch:
 
 @dataclass(frozen=True, slots=True)
 class _Outcome:
-    """One call of a rule or table: what it writes, its ``derivation`` or ``rows``, the
-    exception or stop text for ``exceptions`` and an undeclared read for ``reads``."""
+    """One call of a rule or table: what it writes, its ``derivation`` and ``read`` or its
+    ``rows``, the exception or stop text for ``exceptions`` and an undeclared read for
+    ``reads``."""
 
     written: "Written"
     derivation: list[dict[str, list[str] | str]] | None
+    read: list[str] | None
     rows: list[int] | None
     exception: BaseException | None
     unnamed: str | None
@@ -993,7 +995,9 @@ class _Turn:
             return outcome
         if held is not None:
             kept = cast(Called, held)
-            called = dataclasses.replace(kept, derivation=cast(Any, _fresh(kept.derivation)))
+            called = dataclasses.replace(
+                kept, derivation=cast(Any, _fresh(kept.derivation)), read=list(kept.read)
+            )
         else:
             called = self.rule_call(rid, r, current)
             if self.keeping:
@@ -1055,7 +1059,15 @@ class _Turn:
                     yield grounded_ref(b, candidate)
 
     def write_outcome(self, ref: str, n: int, outcome: "_Outcome") -> None:
-        index = self.write(ref, n, None, outcome.written, outcome.derivation, rows=outcome.rows)
+        index = self.write(
+            ref,
+            n,
+            None,
+            outcome.written,
+            outcome.derivation,
+            read=outcome.read,
+            rows=outcome.rows,
+        )
         if outcome.exception is not None:  # whatever the outcome, a stop's included
             self.ledger.write_unhashed("exceptions", exception_record(outcome.exception), index)
         if outcome.unnamed is not None:
@@ -1102,7 +1114,7 @@ class _Turn:
             else:
                 value = self.typed_value(r.provides, returned)
             written = Unavailable(Cause(_C.invalid_return, [rid])) if value is None else value
-        return _Outcome(written, called.derivation, None, called.text, unnamed)
+        return _Outcome(written, called.derivation, called.read, None, called.text, unnamed)
 
     def typed_value(self, provides: str, returned: object) -> Written | None:
         """A component's returned value as written, or ``None`` when its type does not hold
@@ -1164,7 +1176,7 @@ class _Turn:
                 written = Unavailable(Cause(_C.invalid_return, [rid])) if value is None else value
         finally:
             view.close()
-        return _Outcome(written, None, rows, raised, None)
+        return _Outcome(written, None, None, rows, raised, None)
 
     # -- the source phase --------------------------------------------------------------------
 
@@ -1847,6 +1859,7 @@ class _Turn:
         written: Written,
         derivation: list[dict[str, list[str] | str]] | None = None,
         *,
+        read: list[str] | None = None,
         rows: list[int] | None = None,
     ) -> int:
         item: dict[str, object] = {"item": "entry", "ref": ref, "round": n, "call": call}
@@ -1857,6 +1870,8 @@ class _Turn:
             item["value"], live = written
         if derivation is not None:
             item["derivation"] = derivation
+        if read is not None:
+            item["read"] = read
         if rows is not None:
             item["rows"] = rows
         index = self.ledger.append(item)
@@ -2045,7 +2060,7 @@ def _copied_outcome(outcome: "_Outcome") -> "_Outcome":
     if not isinstance(written, Undetermined):
         written = (_fresh(written[0]), _fresh(written[1]))
     rows = None if outcome.rows is None else list(outcome.rows)
-    return _Outcome(written, None, rows, outcome.exception, outcome.unnamed)
+    return _Outcome(written, None, None, rows, outcome.exception, outcome.unnamed)
 
 
 # The question identities a turn or an evaluation job reads and never changes, kept by design

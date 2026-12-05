@@ -639,17 +639,17 @@ def test_a_format_1_record_reads_back_to_its_own_hash() -> None:
 
 def test_the_append_refuses_a_design_item_of_an_unknown_format() -> None:
     ledger = Ledger()
-    with pytest.raises(_LedgerError, match="the format 12 is not one this ledger knows"):
-        ledger.append({"item": "design", "hash": GOLDEN_X_DESIGN, "format": 12, "helpers": 2})
+    with pytest.raises(_LedgerError, match="the format 13 is not one this ledger knows"):
+        ledger.append({"item": "design", "hash": GOLDEN_X_DESIGN, "format": 13, "helpers": 2})
 
 
 def test_a_record_of_an_unknown_format_is_refused() -> None:
     def change(doc: dict[str, Any]) -> None:
-        doc["log"][0]["format"] = 12
+        doc["log"][0]["format"] = 13
 
     with pytest.raises(
         InvalidRecord,
-        match="format 12 is not one this reader knows: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11",
+        match="format 13 is not one this reader knows: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12",
     ):
         read_record(edited(change))
 
@@ -658,7 +658,7 @@ def test_a_record_of_an_unknown_format_is_refused() -> None:
 # The golden extraction record
 
 GOLDEN_X_DESIGN = "sha256:984e982241780101c9b1686e21bfbf33453897d374149cd00411c6ee9bd89fe4"
-GOLDEN_X_RECORD = "sha256:77c41055813675f61c16f5d1a8bbe65c46aa2d5d06bad25abf3a602e5855a2d9"
+GOLDEN_X_RECORD = "sha256:ab0cc461e4054d965a6b97f126218cb90fc15fdcd99161c4c5ae591938dc42ce"
 
 
 def test_the_golden_extraction_record() -> None:
@@ -666,7 +666,7 @@ def test_the_golden_extraction_record() -> None:
     assert record.log[0] == {
         "item": "design",
         "hash": GOLDEN_X_DESIGN,
-        "format": 11,
+        "format": 12,
         "helpers": HELPERS,
     }
     assert entry(record, "d:reply")["value"] == "big; 2024-02-29"

@@ -439,7 +439,7 @@ def test_a_format_6_record_may_hold_calibrated_and_a_format_7_one_may_not(place:
     format_7 = with_calibrated(old_doc_of(turn(**PROFILE)), place)
     refused(format_7, f"{verb} calibrated, which a format-7 record does not")
     current = with_calibrated(doc_of(turn(**PROFILE)), place)
-    refused(current, f"{verb} calibrated, which a format-11 record does not")
+    refused(current, f"{verb} calibrated, which a format-12 record does not")
 
 
 def test_a_detail_is_missing_only_when_every_sent_request_lacks_it() -> None:

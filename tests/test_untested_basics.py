@@ -15,6 +15,7 @@ def test_a_read_view_has_no_public_attribute_beyond_its_declared_ones() -> None:
         "helper_log",
         "param",
         "read",
+        "read_log",
         "require",
         "role",
         "stops",

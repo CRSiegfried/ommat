@@ -114,11 +114,11 @@ A source names the oracle that answers it, and `decide` takes one binding per or
      replay findings: []
    decision: Unsure (abstained on q:triage/hazard)
      call 3: ['details', 'timing'], precision None, attempts None
-       answered from record sha256:06c31ff54a17f0f4e7474bb2040b7808f2360fac85684051421af063ccf7a807
+       answered from record sha256:d0066fa066b5a29084546ea92c17ec49bd5f0929d37acc4a4c1c78a1a7bab3ce
      call 4: ['registry'], precision None, attempts None
        registry: unsupported: the idia binding asks q: refs only, not t:open_orders
      call 5: ['triage'], precision None, attempts None
-       answered from record sha256:06c31ff54a17f0f4e7474bb2040b7808f2360fac85684051421af063ccf7a807
+       answered from record sha256:d0066fa066b5a29084546ea92c17ec49bd5f0929d37acc4a4c1c78a1a7bab3ce
    ```
 
 2. The first report is undecided: the classifier put 0.58 on a danger to people, below the

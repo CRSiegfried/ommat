@@ -180,7 +180,7 @@ def changed(finding: dict[str, Any]) -> bool:
 
 def outcome(entry: dict[str, Any]) -> bytes:
     """An entry's value, or its marker's kind and cause code, as canonical bytes: a change of
-    ``rows``, ``derivation``, ``round`` or a cause's refs alone is none."""
+    ``rows``, ``derivation``, ``read``, ``round`` or a cause's refs alone is none."""
     if "marker" in entry:
         marker = entry["marker"]
         return encode(["marker", marker["kind"], marker["cause"]["code"]])
