@@ -94,6 +94,7 @@ nav.tabs button[aria-selected="true"] { border-color: var(--ink); box-shadow: in
 .dv .ref { font: 12px var(--mono); background: var(--wash); color: var(--ink); border: 1px solid transparent; border-radius: 4px; padding: 0 5px; cursor: pointer; white-space: nowrap; }
 .dv .ref:hover, .dv .ref:focus-visible { border-color: var(--ink2); }
 .dv .ref.source { background: transparent; border-color: var(--border); }
+.dv .sb { display: inline-grid; place-items: center; text-indent: 0; min-width: 13px; height: 13px; padding: 0 2px; box-sizing: border-box; margin-left: 2px; border: 1px solid var(--gv-main); border-radius: 7px; color: var(--gv-main); font: 600 9px/1 var(--body); vertical-align: 1px; } .dv .sb::before { content: attr(data-n); }
 .dv .ref.policy { background: transparent; border: 1px solid var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 650; }
 .dv .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dv .kk { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); }
@@ -127,7 +128,7 @@ nav.tabs button[aria-selected="true"] { border-color: var(--ink); box-shadow: in
 .tally[aria-pressed="true"] { border-color: var(--ink); background: var(--wash); }
 .rowbtn { text-align: left; padding: 0; text-decoration: underline; text-decoration-color: var(--border); max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
 .dv table.turns td { overflow-wrap: anywhere; }
-.dv .turnv .wh .whd div, .dv .turnv .wh .whl { margin: 2px 0 2px 12px; } .dv .turnv .wh .wk { color: var(--ink2); margin-right: 6px; }
+.dv .turnv .wh .whl { margin: 2px 0 2px 12px; } .dv .turnv .wh ol.story { margin: 4px 0 8px; padding-left: 4px; list-style: none; } .dv .turnv .wh ol.story li { margin: 3px 0; padding-left: 30px; text-indent: -30px; } .dv .turnv .wh ol.story .sl { display: inline-block; min-width: 22px; margin-right: 8px; text-indent: 0; text-align: center; padding: 0 3px; border-radius: 8px; background: var(--gv-main); color: var(--page); font: 700 11px/16px var(--body); } .dv .turnv .wh ol.story .sl::before { content: attr(data-n); } .dv .turnv .wh .wk { color: var(--ink2); margin-right: 6px; }
 .dv .turnv table.rows { display: block; overflow-x: auto; max-width: 100%; } /* a wide table scrolls, the page does not */
 .dv .rr.matched { border-left-color: var(--good); border-left-style: dashed; }
 .dv .rr.not-matched, .dv .rr.untested { color: var(--ink2); }
@@ -300,11 +301,11 @@ pre.gv-text { font: 11px/1.45 var(--mono); background: var(--page); border: 1px 
             <button class="btn" id="gvhelpb" data-gvact="help" title="Gestures and keys (?)" aria-expanded="false" aria-controls="gvhelp">?</button>
           </div>
           <div class="gv-stage">
-            <canvas id="gvc" tabindex="0" role="application" aria-label="The design's refs as bodies. Keys: period and comma walk the bodies, Enter selects the one in focus, arrows pan or turn, f fits all, s fits the selection, 3 switches 3D, l shows the lineage only, slash finds, a and d step the round, question mark lists every key. Mouse: drag a body to move it, drag empty space to pan or turn, the wheel or a two-finger scroll zooms."></canvas>
+            <canvas id="gvc" tabindex="0" role="application" aria-label="The design's refs as bodies. Keys: period and comma walk the bodies, Enter selects the one in focus, arrows pan or turn, f fits all, s fits the selection, 3 switches 3D, l fades what is off the lit path or shows it in full again, slash finds, a and d step the round, question mark lists every key. Mouse: drag a body to move it, drag empty space to pan or turn, the wheel or a two-finger scroll zooms."></canvas>
             <div class="gv-box" id="gvlegend"></div>
             <div id="gvnone" class="gv-none" hidden>No body matches these filters. Press a chip again, or Esc, to clear one.</div>
             <canvas id="gvgz" width="76" height="76" hidden aria-label="axis gizmo: click an axis end to look along it"></canvas>
-            <div class="gv-box" id="gvhelp" hidden role="dialog" aria-label="Gravity gestures and keys"><div class="gv-k">Mouse</div><p>Drag a body to move it. Drag empty space to pan (2D) or turn (3D); in 3D shift-, right-, middle- or space-drag slides the view instead. The wheel zooms about the pointer. Click selects; click again steps to the next body beneath. Double-click empty space to fit.</p><div class="gv-k">Trackpad and touch</div><p>A two-finger scroll or a pinch zooms; drag to pan or turn. Tap selects; drag a body to move it.</p><div class="gv-k">Reading a turn</div><p>A body keeps its kind fill; its ring is its entry: green held and clear of its bounds, amber short of one or <i>Unsure</i>, red <i>Unavailable</i>, a thin grey ring determined with no bound to clear, dashed <i>Unasked</i> or absent. The mark inside says the same: <b>✓</b> clear, <b>!</b> short, <b>?</b> <i>Unsure</i>, <b>✕</b> <i>Unavailable</i>, <b>–</b> <i>Unasked</i>. A target holds no entry; its ring is derived from the answers that estimate it. The policy wears an ink ring. The lineage is lit, its arrows pointing the way the information flowed, toward the policy; its root, the entry it rests on, wears a notched ring in the lineage colour. A hop named by a marker is thin; a declared read is dashed and is not a record of what was read. How far an answer lies from a bound is not how far the decision lies from changing.</p><div class="gv-k">Filters</div><p>The legend's kinds and the turn's entry and target chips are filters: press one to dim every other body (a body must match both a kind and a state when both are pressed), press again to clear.</p><div class="gv-k">Keys</div><p><kbd>f</kbd> fit all · <kbd>s</kbd> fit the selection · <kbd>h</kbd> home · <kbd>3</kbd> 3D · <kbd>l</kbd> lineage only · <kbd>/</kbd> find · <kbd>a</kbd> <kbd>d</kbd> previous / next round · <kbd>.</kbd> <kbd>,</kbd> walk the bodies, <kbd>Enter</kbd> selects · <kbd>+</kbd> <kbd>-</kbd> zoom · arrows turn or pan with the canvas focused (shift pans) · <kbd>←</kbd> <kbd>→</kbd> <kbd>j</kbd> <kbd>k</kbd> step turns elsewhere · <kbd>?</kbd> this help. Keys act on the canvas or with nothing focused, never on a focused button or field.</p><p class="muted"><kbd>Esc</kbd> clears one thing at a time: this help, the search, the selection, the state, target and kind filters, the round pinned. It never leaves the turn: the turn menu's "design alone" does that.</div>
+            <div class="gv-box" id="gvhelp" hidden role="dialog" aria-label="Gravity gestures and keys"><div class="gv-k">Mouse</div><p>Drag a body to move it. Drag empty space to pan (2D) or turn (3D); in 3D shift-, right-, middle- or space-drag slides the view instead. The wheel zooms about the pointer. Click selects; click again steps to the next body beneath. Double-click empty space to fit.</p><div class="gv-k">Trackpad and touch</div><p>A two-finger scroll or a pinch zooms; drag to pan or turn. Tap selects; drag a body to move it.</p><div class="gv-k">Reading a turn</div><p>A body keeps its kind fill; its ring is its entry: green held and clear of its bounds, amber short of one or <i>Unsure</i>, red <i>Unavailable</i>, a thin grey ring determined with no bound to clear, dashed <i>Unasked</i> or absent. The mark inside says the same: <b>✓</b> clear, <b>!</b> short, <b>?</b> <i>Unsure</i>, <b>✕</b> <i>Unavailable</i>, <b>–</b> <i>Unasked</i>. A target holds no entry; its ring is derived from the answers that estimate it. The policy wears an ink ring. The lineage is lit, its arrows pointing the way the information flowed, toward the policy; its root, the entry it rests on, wears a notched ring in the lineage colour. A record that names no policy lights its story's path instead: the walk back from the result over what each entry read, the main chain to the branches taken, the answer read inside them and the tool calls, the turn's other reads shown only for the body hovered or selected; each step's key body wears its step's badge: ▶ the request, ■ the result, and between them a lane for each branch point's choice (a1) and one for the work inside it (b1, b2, …), and everything off the path is faded until <kbd>l</kbd> shows it in full. A hop named by a marker is thin; a declared read is dashed, and so is the state's hop to a question the story names (a question is asked of the state, and no read of it is logged) and is not a record of what was read. How far an answer lies from a bound is not how far the decision lies from changing.</p><div class="gv-k">Filters</div><p>The legend's kinds and the turn's entry and target chips are filters: press one to dim every other body (a body must match both a kind and a state when both are pressed), press again to clear.</p><div class="gv-k">Keys</div><p><kbd>f</kbd> fit all · <kbd>s</kbd> fit the selection · <kbd>p</kbd> zoom to the lit path · <kbd>h</kbd> home · <kbd>3</kbd> 3D · <kbd>l</kbd> fade what is off the lit path, or show it in full · <kbd>/</kbd> find · <kbd>a</kbd> <kbd>d</kbd> previous / next round · <kbd>.</kbd> <kbd>,</kbd> walk the bodies, <kbd>Enter</kbd> selects · <kbd>+</kbd> <kbd>-</kbd> zoom · arrows turn or pan with the canvas focused (shift pans) · <kbd>←</kbd> <kbd>→</kbd> <kbd>j</kbd> <kbd>k</kbd> step turns elsewhere · <kbd>?</kbd> this help. Keys act on the canvas or with nothing focused, never on a focused button or field.</p><p class="muted"><kbd>Esc</kbd> clears one thing at a time: this help, the search, the selection, the state, target and kind filters, the round pinned. It never leaves the turn: the turn menu's "design alone" does that.</div>
           </div>
         </div>
         <aside id="gvright" aria-label="Details">
@@ -570,8 +571,11 @@ function nodeOfRef(D, ref) { const m = (D && D.ref_node) || {}; return m[ref] ||
 function chipFor(X, id, label, ref) {
   const n = X && X.N[id];
   if (!n) return `<span class="mono">${esc(label || id || '?')}</span>`;
-  return `<button class="ref ${n.policy ? 'policy' : esc(n.kind)}" data-go="${esc(id)}"${ref ? ` data-ref="${esc(ref)}"` : ''} title="${esc('show in Gravity: ' + n.kind + (n.form ? ' · ' + n.form : '') + ' · round ' + n.round)}">${esc(label || n.name)}</button>`;
+  return `<button class="ref ${n.policy ? 'policy' : esc(n.kind)}" data-go="${esc(id)}"${ref ? ` data-ref="${esc(ref)}"` : ''} title="${esc('show in Gravity: ' + n.kind + (n.form ? ' · ' + n.form : '') + ' · round ' + n.round)}">${esc(label || n.name)}</button>${stepBadge(ref ? baseOf(ref) || ref : gvBodyOf(X.D, n))}`;
 }
+// While Turn draws the story and what follows it, each body the story names (storyOf's at) carries its step's number.
+let BADGE = null;
+const stepBadge = b => { const k = BADGE && b ? BADGE.get(b) : null; return k ? `<span class="sb" data-n="${esc(k)}" title="step ${esc(k)} of the story"></span>` : ''; };
 const refChip = (X, ref) => { const id = nodeOfRef(X.D, ref); return id ? chipFor(X, id, ref, ref) : `<span class="mono">${esc(ref)}</span>`; };
 const markChip = st => (st && st !== 'none' ? `<span class="st ${esc(gvSt(st))}" title="${esc(STATE_LABEL[st] || st)}"><i>${(GV_RING[st] || [])[2] || ''}</i></span>` : '');
 
@@ -683,7 +687,7 @@ function runTableHTML(X, t, tb, open) {
     <p class="empty tnote">${esc(tableHow(tb))} ${plural(tb.rows.length, 'row')}. ${esc(cap(hitText(tb.hit)))}.</p>${ranRowsHTML(X, t, tb)}</details>`;
 }
 // How a lineage hop came to be, in words: f is the entry it was reached from, n the row that tested it.
-const VIA_TEXT = {rested_on: f => `read by ${f}`, refs: f => `read by ${f}`, row: (f, n) => (n ? `tested by row ${n} of ${f}` : `tested by a row of ${f}`), declared: f => `a declared read of ${f}`, cause: f => `named by ${f}'s marker`};
+const VIA_TEXT = {rested_on: f => `read by ${f}`, refs: f => `read by ${f}`, read: f => `read by ${f}`, row: (f, n) => (n ? `tested by row ${n} of ${f}` : `tested by a row of ${f}`), declared: f => `a declared read of ${f}`, cause: f => `named by ${f}'s marker`};
 // The row that matched in the table of the rule that gives ref, as the turn's review has it.
 function chosenRow(t, X, ref) {
   for (const tb of (t.outline.review && t.outline.review.tables) || []) { const N = X && X.N['rule:' + tb.rule];
@@ -732,7 +736,8 @@ function drawTurnView() {
   SAID = new Set();
   // what was decided and what the turn did lead; what it was given follows
   const wh = whatHappenedHTML(t, X);
-  let h = `<div class="turnv">${s.turns.length > 1 ? allTurnsHTML(S.allTurns) : ''}${verdictHTML(t, X, false, !!wh)}${wh}${givenHTML(T)}`;
+  let h = `<div class="turnv">${s.turns.length > 1 ? allTurnsHTML(S.allTurns) : ''}${verdictHTML(t, X, false)}${wh}`;
+  h += givenHTML(T);
   if (!t.design) h += `<p class="warnline">No design in this set pairs with this record, by its design hash or by name, so the lens cannot say which sources were asked or which rows matched, and Gravity has nothing to draw. What the record holds is below, round by round.</p>`;
   else if (!R) h += `<p class="warnline">This record's outline was made without its design, so it cannot say which sources were asked or which rows matched. What the record holds is below, round by round.</p>`;
   // 2. how it was decided: the tables the turn ran
@@ -746,7 +751,10 @@ function drawTurnView() {
     if (de && !tables.some(x => x.policy)) {
       h += `<p>${tRef(X, d.ref)} is a function rule; its body is not in the design document.</p>`;
       if ((de.derivation || []).length) h += `<p>Its derivation: ${de.derivation.map(x => esc(x.helper || x.name || 'step') + ' over ' + (x.rested_on || x.refs || []).map(r => tRef(X, r)).join(', ')).join('; ')}.</p>`;
-      if ((de.declared_reads || []).length) h += `<p class="empty">It declares these reads; what it read is not recorded:</p><div class="reads">${de.declared_reads.map(r => `<div>${tRef(X, r.ref)} ${valueCell(entryAt(t, r.ref))}</div>`).join('')}</div>`;
+      if (Array.isArray(de.read)) {
+        h += de.read.length ? `<p>It read, in the order it first read them:</p><div class="reads">${de.read.map(r => `<div>${tRef(X, r)} ${valueCell(entryOf(t, r))}</div>`).join('')}</div>` : '<p>It read nothing it declares.</p>';
+        if ((de.unread || []).length) h += `<p class="empty">It left these declared reads unread: ${de.unread.map(r => tRef(X, r)).join(', ')}.</p>`;
+      } else if ((de.declared_reads || []).length) h += `<p class="empty">It declares these reads; what it read is not recorded:</p><div class="reads">${de.declared_reads.map(r => `<div>${tRef(X, r.ref)} ${valueCell(entryAt(t, r.ref))}</div>`).join('')}</div>`;
     }
     if (tables.length) h += `<p class="empty">${free ? '' : 'The tables that ran, the policy\'s first. '}The record keeps which rows matched, not why one did not.</p>` + tables.map((tb, k) => runTableHTML(X, t, tb, !free && k === 0)).join('');
   }
@@ -788,12 +796,12 @@ function drawTurnView() {
     ['format', T.record_format != null ? esc(T.record_format) : ''], ['engine', T.engine != null ? `<span class="mono">${esc(word(T.engine))}</span>` : ''],
     ['settings', T.settings && typeof T.settings === 'object' ? Object.entries(T.settings).filter(x => x[1] != null).map(([k, v]) => `<span class="mono">${esc(k)} ${esc(word(v))}</span>`).join(' · ') : ''],
     ['summary', T.summary ? `<span class="mono">${esc(T.summary)}</span>` : '']].filter(x => x[1]))}${t.text ? `<details class="fold"><summary>The record as text</summary><pre class="val txt">${esc(t.text)}</pre></details>` : ''}</details>`;
-  SAID = null;
+  SAID = null; BADGE = null;
   host.innerHTML = h + '</div>';
 }
 // What was decided, in plain words: the decision and the row that gave it; undecided, its marker, the root the lineage rests
 // on and, when it lies on the lineage, the bound the outline's summary names. Turn opens with it and Gravity's turn panel says it, so the two cannot differ.
-function verdictHTML(t, X, tests = true, fold = false) {
+function verdictHTML(t, X, tests = true) {
   const T = t.outline, d = T.decision;
   if (t.sum.free) return statusHTML(t, X);
   if (d && d.holds === 'value') {
@@ -801,7 +809,7 @@ function verdictHTML(t, X, tests = true, fold = false) {
     const tb = T.review && (T.review.tables || []).find(x => x.policy), row = tb && tb.rows.find(r => r.chosen);
     return `<h2 class="vh">${decIcon('decided')} Decided ${v.length <= 80 ? `<span class="mono">${esc(v)}</span>` : ''}</h2>`
       + (row ? `<div class="lede">Row ${esc(row.n)} of ${tRef(X, d.ref)} gave it${tests ? ':' + testsHTML(X, t, row) : '.'}</div>` : `<p class="lede">${tRef(X, d.ref)} holds the decision.</p>`)
-      + (v.length <= 80 ? '' : fold ? `<details class="rules"><summary>the decision as JSON</summary><pre class="val">${esc(whole(d.value))}</pre></details>` : `<pre class="val">${esc(whole(d.value))}</pre>`);
+      + (v.length > 80 ? `<pre class="val">${esc(whole(d.value))}</pre>` : '');
   }
   if (!d) return `<h2 class="vh">${decIcon('none')} No decision</h2><p class="lede">${esc(T.status_reason || 'the record holds no entry at the policy')}</p>`;
   let h = `<h2 class="vh">${decIcon(t.sum.dkind)} Undecided</h2><p class="lede">${tRef(X, d.ref)} is ${esc(plainMarker(d.marker))}.</p>`;
@@ -812,16 +820,17 @@ function verdictHTML(t, X, tests = true, fold = false) {
   if (bs) h += `<p>${bs}</p>`;
   return h;
 }
-// The count of distinct nodes reachable backward over a design's edges from each node, worked out once per design.
-const UPSTREAM = new WeakMap();
-function upstreamOf(D, id) {
-  if (!UPSTREAM.has(D)) {
+// The distinct nodes reachable backward over a design's edges from a node, worked out once per node and design.
+const UPNODES = new WeakMap();
+function upNodes(D, id) {
+  if (!UPNODES.has(D)) {
     const into = new Map(), memo = new Map();
     for (const e of D.edges || []) { if (!into.has(e.to)) into.set(e.to, []); into.get(e.to).push(e.from); }
-    UPSTREAM.set(D, n => { if (!memo.has(n)) { const seen = new Set(), st = [n]; while (st.length) for (const f of into.get(st.pop()) || []) if (!seen.has(f)) { seen.add(f); st.push(f); } memo.set(n, seen.size); } return memo.get(n); });
+    UPNODES.set(D, n => { if (!memo.has(n)) { const seen = new Set(), st = [n]; while (st.length) for (const f of into.get(st.pop()) || []) if (!seen.has(f)) { seen.add(f); st.push(f); } memo.set(n, seen); } return memo.get(n); });
   }
-  return UPSTREAM.get(D)(id);
+  return UPNODES.get(D)(id);
 }
+const upstreamOf = (D, id) => upNodes(D, id).size;
 // Prose: a string leaf with a space in it and more than 12 characters, by its path; a value that is a string has path ''.
 function proseLeaves(v, pre = '', out = []) {
   if (typeof v === 'string') { if (v.length > 12 && v.includes(' ')) out.push([pre, v]); }
@@ -829,69 +838,200 @@ function proseLeaves(v, pre = '', out = []) {
   else if (v && typeof v === 'object') for (const k of Object.keys(v)) proseLeaves(v[k], pre ? pre + '.' + k : k, out);
   return out;
 }
-const saidLine = ([at, v]) => `<div>${at ? `<span class="mono wk">${esc(at)}</span> ` : ''}<span class="q">“${esc(cut(v, 400))}”</span></div>`;
-// What the turn did, forward, from the record alone: the state's top-level text; the decision's set fields one to a line,
-// or with no policy the result the reader names, else the inferred one, its prose and its unset members; each tool source
-// a gate let run, with the gate and what it was given; each one a gate held back, and what held it; the tool sources that
-// run on every turn; and how much was asked. It names no reason a record does not hold.
+// What the turn did, forward, from the record alone: the story (storyHTML), its key bodies' chips wearing their steps'
+// badges, and with no policy the picker for the result: the inferred end, or the one the reader names. It names no reason
+// a record does not hold.
 function whatHappenedHTML(t, X) {
-  const T = t.outline, R = T.review, d = T.decision, st = T.state;
-  let h = '';
-  // given: the state's top-level string leaves, or the state itself when it is a string
-  const sv = st && st.holds === 'value' ? st.value : null;
-  const given = typeof sv === 'string' ? [['', sv]] : sv && typeof sv === 'object' && !Array.isArray(sv) ? Object.entries(sv).filter(x => typeof x[1] === 'string') : [];
-  if (given.length) h += `<div class="kk rhead">given</div><div class="whd">${given.map(saidLine).join('')}</div>`;
-  const fields = v => {
-    if (!v || typeof v !== 'object' || Array.isArray(v)) return `<div>${v != null && typeof v === 'string' && v.length > 40 ? `<span class="q">“${esc(cut(v, 400))}”</span>` : `<span class="mono">${esc(v == null ? NONE : typeof v === 'string' ? v : enc(v))}</span>`}</div>`;
-    const rows = [], walk = (o, pre) => {
-      for (const k of Object.keys(o)) {
-        const v = o[k], at = pre ? pre + '.' + k : k;
-        if (v === null || v === undefined) continue;
-        if (typeof v === 'object' && !Array.isArray(v)) walk(v, at);
-        else rows.push(`<div><span class="mono wk">${esc(at)}</span> ${typeof v === 'string' && v.length > 40 ? `<span class="q">“${esc(cut(v, 400))}”</span>` : `<span class="mono">${esc(typeof v === 'string' ? v : enc(v))}</span>`}</div>`);
-      }
-    };
-    walk(v, '');
-    return rows.join('');
-  };
-  if (d && d.holds === 'value' && d.value && typeof d.value === 'object' && !Array.isArray(d.value)) h += `<div class="kk rhead">decided</div><div class="whd">${fields(d.value)}</div>`;
-  else if (!d && t.design) {
-    // No policy: the reader names the entry they act on. The rules no other rule reads are offered first; any rule may be named.
-    const D = t.design.outline, read = new Set((D.edges || []).map(e => e.from)), rules = (D.nodes || []).filter(n => n.kind === 'rule' && (n.refs || [])[0]);
-    const endN = rules.filter(n => !read.has(n.id) && entryAt(t, n.refs[0])), ends = endN.map(n => n.refs[0]);
-    // Unnamed, the result is inferred: the end with the largest upstream, ties to the first ref in string order. The link keeps only a pick.
-    const top = T.policy == null && !S.res && endN.length ? endN.map(n => [upstreamOf(D, n.id), n.refs[0]]).sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? -1 : 1))[0][1] : null;
-    const res = S.res || top, e = res ? entryAt(t, res) : null;
-    const opt = r => `<option value="${esc(r)}"${r === res ? ' selected' : ''}>${esc(r)}${r === top ? ' (inferred: largest upstream)' : ''}</option>`;
-    h += `<div class="kk rhead">result</div><div class="whl"><label>the entry you act on <select id="resPick"><option value="">choose…</option><optgroup label="read by no other rule">${ends.map(opt).join('')}</optgroup>${S.res && !ends.includes(S.res) ? opt(S.res) : ''}</select></label></div>`;
-    if (res && !e) h += `<div class="whl empty">${esc(res)} has no entry in this turn</div>`;
-    else if (e && e.holds !== 'value') h += `<div class="whl">${valueCell(e)}</div>`;
-    else if (e) {
-      const v = e.value, said = proseLeaves(v);
-      h += `<div class="whd">${fields(v)}</div>`;
-      if (said.length) h += `<div class="kk rhead">result text</div><div class="whd">${said.map(saidLine).join('')}</div>`;
-      // unset: at least 2 top-level members null, more null than set, and one set
-      const ks = v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v) : [], unset = ks.filter(k => v[k] == null);
-      if (unset.length >= 2 && unset.length * 2 > ks.length && unset.length < ks.length) h += `<div class="whl empty">${unset.length} of ${ks.length} members unset${unset.length <= 8 ? ': ' + unset.map(esc).join(', ') : ''}</div>`;
+  const T = t.outline, d = T.decision, was = BADGE;
+  const rs = resultOf(t), result = rs.ref, story = storyOf(t, X, givenOf(T), result);
+  let pick = '';
+  if (!(d && d.holds === 'value') && rs.ends) {
+    const res = result, e = res ? entryAt(t, res) : null;
+    const opt = r => `<option value="${esc(r)}"${r === res ? ' selected' : ''}>${esc(r)}${r === rs.top ? ' (inferred: largest upstream)' : ''}</option>`;
+    pick = `<div class="kk rhead">result</div><div class="whl"><label>the entry you act on <select id="resPick"><option value="">choose…</option><optgroup label="read by no other rule">${rs.ends.map(opt).join('')}</optgroup>${S.res && !rs.ends.includes(S.res) ? opt(S.res) : ''}</select></label></div>`;
+    if (res && !e) pick += `<div class="whl empty">${esc(res)} has no entry in this turn</div>`;
+  }
+  BADGE = story.key;
+  const sh = storyHTML(t, X, story);
+  BADGE = was;
+  if (!pick && !sh) return '';
+  return `<section class="wh"><h3>What happened</h3>${sh}${pick}</section>`;
+}
+// Given: the state's top-level string leaves, or the state itself when it is a string.
+function givenOf(T) {
+  const st = T.state, sv = st && st.holds === 'value' ? st.value : null;
+  return typeof sv === 'string' ? [['', sv]] : sv && typeof sv === 'object' && !Array.isArray(sv) ? Object.entries(sv).filter(x => typeof x[1] === 'string') : [];
+}
+// The entry the turn's story ends at: the policy's decision; with no policy, the one the reader names, else the inferred
+// one, with the rules no other rule reads that have an entry (ends) and the inferred (top): the end with the largest
+// upstream, ties to the first ref in string order. The link keeps only a pick.
+function resultOf(t) {
+  const T = t.outline, d = T.decision;
+  if (d || !t.design) return {ref: d ? d.ref : null};
+  const D = t.design.outline, read = new Set((D.edges || []).map(e => e.from)), rules = (D.nodes || []).filter(n => n.kind === 'rule' && (n.refs || [])[0]);
+  const endN = rules.filter(n => !read.has(n.id) && entryAt(t, n.refs[0])), ends = endN.map(n => n.refs[0]);
+  const top = T.policy == null && !S.res && endN.length ? endN.map(n => [upstreamOf(D, n.id), n.refs[0]]).sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? -1 : 1))[0][1] : null;
+  return {ref: S.res || top, top, ends};
+}
+// A value's set scalar leaves, each [path, value], nested members by dotted path; a null leaf is left out.
+function scalarLeaves(v, pre = '', out = []) {
+  if (v && typeof v === 'object' && !Array.isArray(v)) { for (const k of Object.keys(v)) scalarLeaves(v[k], pre ? pre + '.' + k : k, out); }
+  else if (v !== null && v !== undefined && pre) out.push([pre, v]);
+  return out;
+}
+// What a gated tool source was given: the refs its design node needs, less its gate and its grounded ref.
+const toolInputs = (X, sx) => { const n = X && X.N['source:' + sx.source]; return n ? (n.needs || []).filter(r => !(sx.requirement && r === sx.requirement.ref) && r !== n.grounded) : []; };
+// The walk back from an entry over the hops its record names (each entry's `hops`, from the outline): each entry once,
+// depth first in the order each was first read, each step {ref, e, up} with up the step it was reached from. Entries
+// whose ref `skip` holds are not entered.
+function hopWalk(t, ref, skip) {
+  const walk = [], seen = new Set(), stack = [{ref, up: null}];
+  while (stack.length) {
+    const s = stack.pop(), e = entryAt(t, s.ref), key = e ? e.ref : s.ref;
+    if (seen.has(key) || (skip && skip.has(key))) continue;
+    seen.add(key); const w = {ref: s.ref, e, up: s.up}; walk.push(w);
+    if (e) stack.push(...(e.hops || []).map(x => ({ref: x.ref, up: w})).reverse());
+  }
+  return walk;
+}
+const keyOf = (t, r) => { const e = entryAt(t, r); return e ? e.ref : r; };
+// An answer's most likely label and its probability, or null when the entry holds no labelled answer. A question of two
+// labels or fewer is a gate: it says whether, not which.
+function topLabel(e) {
+  const v = e && e.holds === 'value' ? e.value : null, p = v && typeof v === 'object' && !Array.isArray(v) && v.probabilities;
+  if (!p || typeof p !== 'object' || !Object.keys(p).length) return null;
+  const k = Object.keys(p).reduce((a, b) => (p[b] > p[a] ? b : a));
+  return {label: k, p: p[k], gate: Object.keys(p).length <= 2};
+}
+const isWord = e => !!e && e.holds === 'value' && typeof e.value === 'string';
+// From an entry that holds a string, down its hops to the answer it came from: at each step the hop that is a question
+// whose top label is the value, else one holding the same value, else one holding a string, else a question that is not a
+// gate; it ends at a question or where no hop qualifies. The refs from the entry to the end.
+function wordChain(t, ref) {
+  const chain = [ref], seen = new Set([keyOf(t, ref)]);
+  let e = entryOf(t, ref);
+  while (e && !topLabel(e) && chain.length < 16) {
+    const v = e.value, hs = (e.hops || []).map(x => [x.ref, entryOf(t, x.ref)]).filter(([r, x]) => x && !seen.has(keyOf(t, r)));
+    const next = hs.find(([, x]) => { const L = topLabel(x); return L && L.label === v; }) || hs.find(([, x]) => x.holds === 'value' && x.value === v)
+      || hs.find(([, x]) => isWord(x)) || hs.find(([, x]) => { const L = topLabel(x); return L && !L.gate; });
+    if (!next) break;
+    chain.push(next[0]); seen.add(keyOf(t, next[0])); e = next[1];
+  }
+  return chain;
+}
+// The story: What happened as a short numbered account, each step inferred from what the record and design hold and left
+// out when they hold nothing for it. It says "given" and "result text", never who asked or what was said back.
+// 1. Given: the state's top-level text.
+// 2. Branch points: on the hop walk from the result, each rule entry with an outline `branch` (it read one of several alike
+//    reads and left the rest unread) took that read, on the strings it read before it, each followed down to the answer it
+//    came from (wordChain), the shortest chain per answer; at most BRANCHES_SHOWN, in walk order.
+// 3. The reading: from the innermost branch's taken read (each next branch taken inside the last), or from the result with
+//    no branch, the first answer on the walk that is not a gate (a gate when there is no other), not entering what the
+//    branches' other reads reached; and on the way to it each table's entry that holds a string.
+// 4. Did: each gated tool source asked, with the set scalar members of what it was given.
+// 5. Held back: each tool source a gate held back, and the gate's value.
+// 6. Result text: the result's prose.
+// storyOf works the steps out; at maps each body a step names on the path to that step's number, the first that names it:
+// the state; a branch rule, the read it took and the chains it took it on; the reading and the tables on the way; a
+// tool call's results; a source held back that the design puts upstream; the result for its text. For the lit path's main
+// chain, main holds the hops the steps name, each [read, reader]: a branch's taken read and chains, the reading's way down
+// from the read it is inside; reach the refs reached from the result by the walk: the branch rules and the tool results.
+// end is the reading's answer.
+const BRANCHES_SHOWN = 3, OVER_SHOWN = 3, ARGS_SHOWN = 8;
+// Each step's badge: the request ▶ and the result ■, shared by every lane; each branch point opens a lane (a, b, …) whose
+// choice is its first step, and the work inside the innermost branch takes the next lane, its steps counted in it. With
+// no branch point there is one lane, and its steps are plain numbers. A rule that held a tool back whose reads never reach
+// the work lane opens a lane of its own after it (storyOf's own), and then every lane is lettered.
+function laneLabels(parts) {
+  const nb = parts.filter(p => p.b).length, lettered = nb || parts.some(p => p.own), L = i => String.fromCharCode(97 + Math.min(i, 25));
+  let bi = 0, oi = 0, n = 0;
+  return parts.map(p => p.given ? '▶' : p.said ? '■' : p.b ? L(bi++) + '1' : p.own ? L(nb + 1 + oi++) + '1' : lettered ? L(nb) + ++n : String(++n));
+}
+function storyOf(t, X, given, result) {
+  const R = t.outline.review, start = result ? entryAt(t, result) : null, parts = [], at = new Map(), key = new Map(), main = [], reach = [], gates = [];
+  const body = r => baseOf(r) || r, work = new Set(); // work: the bodies of the lane the reading and the tool calls are in
+  const mark = rs => { for (const r of rs) { const b = baseOf(r) || r; if (!at.has(b)) at.set(b, parts.length); } };
+  // each step's key body wears its number: the one a reader would name for it (pin), a body keeping the first it is given
+  const pin = rs => { for (const r of rs) { const b = baseOf(r) || r; if (!key.has(b)) key.set(b, parts.length); } };
+  let points = [], anchor = null, end = null;
+  if (given.length) { parts.push({given}); mark(['t:state']); pin(['t:state']); }
+  if (start) {
+    points = hopWalk(t, result).filter(w => w.e && w.e.branch);
+    const before = b => b.e.read.slice(0, b.e.read.indexOf(b.e.branch.took));
+    points.slice(0, BRANCHES_SHOWN).forEach((b, k) => {
+      const chains = before(b).filter(r => isWord(entryOf(t, r))).map(r => wordChain(t, r)), best = new Map();
+      for (const c of chains) { const e = keyOf(t, c[c.length - 1]); if (!best.has(e) || best.get(e).length > c.length) best.set(e, c); }
+      const on = [...best.values()], rs = [b.e.ref, b.e.branch.took, ...[].concat(...on)];
+      parts.push({b, on, last: k === BRANCHES_SHOWN - 1 ? points.length - BRANCHES_SHOWN : 0}); mark(rs); reach.push(b.e.ref);
+      // a branch's key is the answer its choice came from, else the read it took
+      const asked = on.map(c => c[c.length - 1]).find(r => topLabel(entryOf(t, r))); pin([asked || b.e.branch.took]);
+      main.push([b.e.branch.took, b.e.ref], ...[].concat(...on.map(c => c.map((r, i) => [r, i ? c[i - 1] : b.e.ref]))));
+    });
+    // the nested branches: each next taken inside the last; what their other reads reached is not entered
+    const skip = new Set();
+    let from = result, inner = null;
+    for (let k = 0; k < 16; k++) {
+      const b = hopWalk(t, from, skip).find(w => w.e && w.e.branch && w !== inner && w.e !== (inner && inner.e));
+      if (!b) break;
+      for (const r of before(b)) for (const w of hopWalk(t, r, skip)) skip.add(w.e ? w.e.ref : w.ref);
+      inner = b; from = b.e.branch.took;
+    }
+    anchor = from;
+    const sub = hopWalk(t, from, skip), qs = sub.filter(w => topLabel(w.e));
+    const q = qs.find(w => !topLabel(w.e).gate) || qs[0];
+    if (q) {
+      const way = []; for (let w = q.up; w && w.up; w = w.up) if (w.e && w.e.rows != null && isWord(w.e)) way.unshift(w);
+      parts.push({q, way, inner, from}); mark([q.ref, ...way.map(w => w.ref)]); pin([q.ref]); end = q.ref;
+      for (let w = q; w; w = w.up) if (!at.has(body(w.ref)) || at.get(body(w.ref)) === parts.length) work.add(body(w.ref));
+      for (let w = q; w.up; w = w.up) main.push([w.ref, w.up.ref]);
     }
   }
   if (R) {
     const tools = R.sources.filter(isTool), gated = sx => !!(sx.requirement || sx.when);
     const did = tools.filter(sx => sx.outcome === 'asked' && gated(sx)), held = tools.filter(sx => sx.outcome === 'not asked');
-    const always = tools.filter(sx => sx.outcome === 'asked' && !gated(sx)), refs = sx => sx.refs.map(r => tRef(X, r)).join(', ');
-    if (did.length) h += `<div class="kk rhead">did</div>` + did.map(sx => {
-      const n = X && X.N['source:' + sx.source], ins = n ? (n.needs || []).filter(r => !(sx.requirement && r === sx.requirement.ref) && r !== n.grounded) : [];
-      const why = sx.requirement ? `because ${tRef(X, sx.requirement.ref)} was ${valueCell(entryAt(t, sx.requirement.ref))}` : 'because its function when held';
-      return `<div class="whl">${chipFor(X, 'source:' + sx.source, sx.source)} → ${refs(sx)} <span class="empty">round ${esc(sx.round)}</span>, ${why}${ins.length ? `, with ${ins.map(r => `${tRef(X, r)} = ${valueCell(entryOf(t, r))}`).join(', ')}` : ''}</div>`;
-    }).join('');
-    if (held.length) h += `<div class="kk rhead">held back</div>` + held.map(sx => `<div class="whl">${notAskedLine(X, t, sx)}</div>`).join('');
-    const cleared = [].concat(...t.idx.all.map(boundRows)).filter(b => b.side === 'clear' && typeof b.distance === 'number').sort((a, b) => a.distance - b.distance);
-    if (cleared.length) h += `<div class="kk rhead">checks cleared <span class="empty">· closest first</span></div>` + cleared.map(b => `<div class="whl">${tRef(X, b.e.ref)} <span class="empty">${esc(b.by || '')}:</span> ${esc(b.measure || 'measured')} ${esc(num(b.measured))} cleared ${tRef(X, b.param)} ${esc(num(b.bound))} by ${esc(num(b.distance))}</div>`).join('');
-    if (always.length) h += `<div class="kk rhead">read on every turn</div><div class="whl">${always.map(sx => `${chipFor(X, 'source:' + sx.source, sx.source)} <span class="empty">r${esc(sx.round)}</span>`).join(' ')}</div>`;
-    const asked = R.sources.filter(sx => !isTool(sx) && sx.outcome === 'asked'), qs = asked.reduce((k, sx) => k + sx.entries.length, 0);
-    if (asked.length) h += `<p class="empty">${plural(qs, 'answer')} from ${plural(asked.length, 'question source')} over ${plural(roundsRun(T), 'round')}; each is under Asked and answered.</p>`;
+    if (did.length) { const rs = [].concat(...did.map(sx => sx.refs)); parts.push({did}); mark(rs); pin(did.map(sx => sx.refs[0])); reach.push(...rs); rs.forEach(r => work.add(body(r))); }
+    // a source the design does not put upstream of the read the innermost branch took (the result, with no branch) is
+    // counted apart from the rest
+    const D = X && X.D, an = anchor && nodeOfRef(D, anchor);
+    const apart = an ? held.filter(sx => !upNodes(D, an).has('source:' + sx.source)) : [], near = held.filter(sx => !apart.includes(sx));
+    // a tool held back did not run and is off the path; the rule that held it back ran, and is on it
+    const gate = sx => (sx.requirement ? sx.requirement.ref : sx.cause && sx.cause.refs && sx.cause.refs[0]) || null;
+    // a rule that held a tool back whose own reads reach the work lane is that lane's next step; one whose reads do not
+    // opens a lane of its own, joined where they reach the rest of the path, in the order the record lists the sources
+    work.delete(body(result));
+    // with no evidence to split on (no work lane, no gate, a gate in the work or one with no reads logged) it stays in the lane
+    const reaches = sx => { const g = gate(sx), e = g && entryAt(t, g);
+      return !work.size || !g || work.has(body(g)) || !e || !(e.hops || []).length || !!nearestOn(t, g, r => r !== g && work.has(body(r))); };
+    const inLane = near.filter(reaches), own = near.filter(sx => !reaches(sx));
+    if (inLane.length || apart.length) { const gs = inLane.map(gate).filter(Boolean); gates.push(...gs); parts.push({held: [...inLane, ...apart], near: inLane, apart}); mark(gs); pin(gs); }
+    for (const sx of own) { const g = gate(sx); gates.push(g); parts.push({held: [sx], near: [sx], apart: [], own: true}); mark([g]); pin([g]); }
   }
-  return h ? `<section class="wh"><h3>What happened</h3>${h}</section>` : '';
+  const said = start && start.holds === 'value' ? proseLeaves(start.value) : [];
+  if (said.length) { parts.push({said}); mark([result]); pin([result]); }
+  const lab = laneLabels(parts);
+  for (const [b, i] of key) key.set(b, lab[i - 1]);
+  return {parts, at, key, lab, main, reach, gates, end, anchor};
+}
+function storyHTML(t, X, story) {
+  const more = (n, k) => (n > k ? ` <span class="empty">+${n - k} more</span>` : '');
+  const ansLabel = r => { const e = entryOf(t, r), L = topLabel(e); return L ? `<span class="tv">${esc(cut(L.label, 80))}</span> <span class="empty">(p ${esc(num(L.p))})</span>` : valueCell(e); };
+  const ans = r => `${tRef(X, r)} ${ansLabel(r)}`, src = sx => chipFor(X, 'source:' + sx.source, sx.source);
+  const args = sx => [].concat(...toolInputs(X, sx).map(r => { const e = entryOf(t, r), v = e && e.holds === 'value' ? e.value : undefined; return v && typeof v === 'object' && !Array.isArray(v) ? scalarLeaves(v).filter(([, x]) => typeof x !== 'object') : v != null && typeof v !== 'object' ? [[r, v]] : []; }));
+  const argText = sx => { const a = args(sx); return a.length ? ` with ${a.slice(0, ARGS_SHOWN).map(([k, v]) => `<span class="mono">${esc(k)} ${esc(typeof v === 'string' ? cut(v, 60) : enc(v))}</span>`).join(', ')}${more(a.length, ARGS_SHOWN)}` : ''; };
+  const why = sx => (sx.requirement ? `${tRef(X, sx.requirement.ref)} was ${shortCell(entryAt(t, sx.requirement.ref))}` : sx.cause ? esc(CODE_TEXT[sx.cause.code] || sx.cause.code) : '');
+  const step = p => {
+    if (p.given) return `Given ${p.given.map(([at, v]) => `${at && p.given.length > 1 ? `<span class="mono wk">${esc(at)}</span> ` : ''}<span class="q">“${esc(cut(v, 200))}”</span>`).join('; ')}.`;
+    if (p.b) {
+      const b = p.b, over = b.e.branch.over, on = p.on.map(c => `${tRef(X, c[0])} = ${valueCell(entryOf(t, c[0]))}${c.length > 1 && topLabel(entryOf(t, c[c.length - 1])) ? `, from ${ans(c[c.length - 1])}` : ''}`);
+      return `${tRef(X, b.e.ref)} took ${tRef(X, b.e.branch.took)}${on.length ? ` on ${on.join('; ')}` : ''}, and left ${over.length} alike ${over.length === 1 ? 'read' : 'reads'} unread: ${over.slice(0, OVER_SHOWN).map(r => tRef(X, r)).join(', ')}${more(over.length, OVER_SHOWN)}.${p.last > 0 ? ` <span class="empty">${plural(p.last, 'more branch point')}.</span>` : ''}`;
+    }
+    if (p.q) return `${p.inner ? `Inside ${tRef(X, p.from)}, ` : ''}${tRef(X, p.q.ref)} answered ${ansLabel(p.q.ref)}${p.way.length ? `; on the way, ${p.way.map(w => `${tRef(X, w.ref)} = ${valueCell(w.e)}`).join(', ')}` : ''}.`;
+    if (p.did) return `Did ${plural(p.did.length, 'tool call')}: ${p.did.map(sx => `${src(sx)} → ${sx.refs.map(r => tRef(X, r)).join(', ')}${argText(sx)}`).join('; ')}.`;
+    if (p.own) return `Held back ${p.near.map(sx => `${src(sx)}${why(sx) ? ` (${why(sx)})` : ''}`).join(', ')}, apart from the work above.`;
+    if (p.held) return `Held back ${plural(p.held.length, 'tool source')}${p.near.length ? `: ${p.near.map(sx => `${src(sx)}${why(sx) ? ` (${why(sx)})` : ''}`).join(', ')}` : ''}${p.apart.length ? `${p.near.length ? `; ${p.apart.length} more not` : ', none'} upstream of ${tRef(X, story.anchor)} in the design: ${p.apart.map(src).join(', ')}` : ''}.`;
+    return `Result text ${p.said.map(([, v]) => `<span class="q">“${esc(cut(v, 200))}”</span>`).join('; ')}.`;
+  };
+  return story.parts.length ? `<ol class="story">${story.parts.map((p, i) => `<li><span class="sl" data-n="${esc(story.lab[i])}" title="step ${esc(story.lab[i])} of the story"></span>${step(p)}</li>`).join('')}</ol>` : '';
 }
 // A turn whose record names no policy, said by its status: a broken entry and its marker, the cause that ended it, or the
 // rounds it finished in. The rest of Turn says what ran.
@@ -1374,6 +1514,12 @@ function gvFitGoal(L, set, o = {}) {
   gvProject(L); return g;
 }
 const gvFit = L => { L.userCam = false; gvCamTo(L, gvFitGoal(L, L.act), {dur: GV_TW}); };
+// p: frame the lit path, the story's bodies (the lineage's under a policy); f frames everything again
+function gvFitPath(L) {
+  const ov = L.ov, ids = ov ? (ov.story ? [...ov.story.keys()] : [...ov.linN]) : [], set = ids.map(i => L.byId.get(i)).filter(n => n && n.want);
+  if (!set.length) return gvFit(L);
+  gvCamTo(L, gvFitGoal(L, set, {maxK: 2.5, sp: L.cam.sp}), {dur: GV_TW});
+}
 function gvFitSel(L) {
   const s = L.byId.get(GV.sel);
   if (!s || !s.want) return gvFit(L);
@@ -1484,12 +1630,13 @@ function gvOvA(L, n) {
   const kd = GV.kind && n.kind !== GV.kind ? .12 : 1;
   return kd * gvOvA0(L, n);
 }
+const GV_OFF = L => (L.ov.story ? .16 : .3); // how far a body off the lit path fades: the story's path fades the rest further
 function gvOvA0(L, n) {
   if (!L.ov) return 1;
-  if (n.kind === 'target') return (n.ts && n.ts !== 'untested' ? 1 : .45) * (GV.lin && !L.ov.linN.has(n.id) ? .3 : 1) * (GV.st ? .12 : 1) * (GV.tg && n.ts !== GV.tg ? .12 : 1); // a target holds no entry; its ring is derived
+  if (n.kind === 'target') return (n.ts && n.ts !== 'untested' ? 1 : .45) * (gvOff(L, n) ? GV_OFF(L) : 1) * (GV.st ? .12 : 1) * (GV.tg && n.ts !== GV.tg ? .12 : 1); // a target holds no entry; its ring is derived
   const s = n.os, r = gvReached(n);
-  let a = r ? 1 : s === 'Unasked' || s === 'absent' ? .35 : s === 'later' ? .14 : .07;
-  if (GV.lin && !L.ov.linN.has(n.id)) a *= .3;
+  let a = r || (L.ov.story && L.ov.story.has(n.id)) ? 1 : s === 'Unasked' || s === 'absent' ? .35 : s === 'later' ? .14 : .07; // the story's bodies show in full, a held-back tool too
+  if (gvOff(L, n)) a *= GV_OFF(L);
   if (GV.st && gvSt(s) !== GV.st) a *= .12; // a state chosen in the key dims every other body
   if (GV.tg) a *= .12; // a target state chosen dims every body that is not a target (the targets are handled above)
   return a;
@@ -1515,16 +1662,17 @@ function gvDraw(L) {
   const sel = L.byId.get(GV.sel) || null, focus = L.hov || sel, hits = L.hits;
   const fset = focus ? new Set([focus.id, ...L.adj.get(focus.id)]) : null;
   const items = [];
-  L.drawn = []; L.rings = {}; L.lit = [];
+  L.drawn = []; L.rings = {}; L.lit = []; L.skips = [];
   for (const l of L.links) {
     const a = l.a, b = l.b;
     if (a.va < .02 || b.va < .02) continue;
     const hv = gvHeavy(a) && gvHeavy(b), touch = !!focus && (a === focus || b === focus);
-    const lh = ov ? ov.byEdge.get(a.id + '|' + b.id) : null, lit = !!lh && gvShown(a) && gvShown(b);
+    const lh = gvLitHop(L, a, b, touch), lit = !!lh;
     items.push({l, hv, touch, d: (a.vzv + b.vzv) / 2, rank: lit ? (lh.main ? 3 : 2) : 0, top: L.view3 && (touch || (lit && lh.main))});
   }
   // a hop of the lineage that no design edge carries is drawn too, as a curve, so every turn's story shows
   if (ov) for (const h of ov.hops) { const a = L.byId.get(h.s), b = L.byId.get(h.t);
+    if (ov.story && !h.main && !(focus && (a === focus || b === focus))) continue; // off the story's chain: shown for the focus only
     if (a && b && a !== b && !L.adj.get(a.id).has(b.id) && a.va >= .02 && b.va >= .02 && gvShown(a) && gvShown(b)) items.push({hop: h, a, b, d: (a.vzv + b.vzv) / 2, rank: h.main ? 3 : 2, top: L.view3 && h.main}); }
   for (const n of L.nodes) if (n.va >= .02 && gvOvA(L, n) > 0) items.push({n, d: n.vzv, top: L.view3 && n === focus});
   // 3D: far to near, the focus and its edges last; 2D: edges, then light bodies, then heavy
@@ -1537,22 +1685,23 @@ function gvDraw(L) {
       const {hop: h, a, b} = it, mx = (a.px + b.px) / 2, my = (a.py + b.py) / 2, nx = -(b.py - a.py) * .2, ny = (b.px - a.px) * .2, cx = mx + nx, cy = my + ny;
       const light = h.declared || h.via === 'cause';
       ctx.globalAlpha = (h.declared ? .4 : .9) * Math.min(a.va, b.va) * (1 - .3 * fg); ctx.strokeStyle = ctx.fillStyle = gvMix(L, h.main && !light ? T.main : T.branch, fg);
-      ctx.lineWidth = (light ? 1.2 : h.main ? 2.8 : 1.8) / k; ctx.setLineDash(h.declared ? [5 / k, 4 / k] : []);
+      ctx.lineWidth = (light ? 1.2 : h.asked || h.skip ? 2.2 : h.main ? 2.8 : 1.8) / k; ctx.setLineDash(h.declared || h.asked || h.skip ? [5 / k, 4 / k] : []);
       ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.quadraticCurveTo(cx, cy, b.px, b.py); ctx.stroke(); ctx.setLineDash([]);
       const tx = (b.px - a.px) / 2, ty = (b.py - a.py) / 2, ang = Math.atan2(ty, tx), sz = (h.main && !light ? 8 : 5) / k, px = (a.px + 2 * cx + b.px) / 4, py = (a.py + 2 * cy + b.py) / 4;
       ctx.beginPath(); ctx.moveTo(px + Math.cos(ang) * sz, py + Math.sin(ang) * sz); ctx.lineTo(px + Math.cos(ang + 2.5) * sz, py + Math.sin(ang + 2.5) * sz); ctx.lineTo(px + Math.cos(ang - 2.5) * sz, py + Math.sin(ang - 2.5) * sz); ctx.closePath(); ctx.fill();
+      if (h.skip) L.skips.push({x: L.tf.x + k * (W / 2 + px), y: L.tf.y + k * (H / 2 + py), t: `via ${plural(h.skip, 'rule')}`, al: Math.min(a.va, b.va)});
       L.lit.push([a.id, b.id, h.via, h.main, h.declared, 'curve']);
       continue;
     }
     if (it.l) {
-      const {l, hv, touch} = it, a = l.a, b = l.b, h = ov ? ov.byEdge.get(a.id + '|' + b.id) : null, on = !!h && gvShown(a) && gvShown(b);
+      const {l, hv, touch} = it, a = l.a, b = l.b, h = gvLitHop(L, a, b, touch), on = !!h;
       const faded = (fset && !touch) || (hits && !(hits.has(a.id) && hits.has(b.id)));
       // a hub's fan thins out with its degree; a longer edge, which crosses between clusters, keeps a little more
       const thin = touch || on ? 1 : gvThin(a, b) * (a.kind === 'state' || b.kind === 'state' ? .4 : 1); // the state's many uses recede
       ctx.globalAlpha = (touch ? .95 : faded ? .04 : on ? (h.declared ? .4 : .9) : ov ? .12 : hv ? .4 : .3) * thin * Math.min(a.va, b.va) * (1 - .3 * fg) * ((ov || GV.kind) && !on ? Math.min(1, gvOvA(L, a) + gvOvA(L, b)) : 1);
       ctx.strokeStyle = gvMix(L, touch ? T.fg : on ? (h.main && h.via !== 'cause' ? T.main : T.branch) : T.edge, fg);
-      ctx.lineWidth = on ? (h.declared || h.via === 'cause' ? 1.2 : h.main ? 2.8 : 1.8) / k : (hv ? 1.4 : .8) / Math.sqrt(k); // a lit hop at a fixed screen width; one a marker names is thin
-      ctx.setLineDash(on && h.declared ? [5 / k, 4 / k] : l.r === 'latent' ? [2 / k, 3 / k] : []); // a declared hop is dashed: not a record of what was read
+      ctx.lineWidth = on ? (h.declared || h.via === 'cause' ? 1.2 : h.asked ? 2.2 : h.main ? 2.8 : 1.8) / k : (hv ? 1.4 : .8) / Math.sqrt(k); // a lit hop at a fixed screen width; one a marker names is thin
+      ctx.setLineDash(on && (h.declared || h.asked) ? [5 / k, 4 / k] : l.r === 'latent' ? [2 / k, 3 / k] : []); // a declared or asked hop is dashed: not a record of what was read
       ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke(); ctx.setLineDash([]);
       if (on) { // a mid-edge arrowhead toward the root: a hop runs from what was read to what read it
         const mx = (a.px + b.px) / 2, my = (a.py + b.py) / 2, ang = Math.atan2(b.py - a.py, b.px - a.px), sz = (h.main && h.via !== 'cause' ? 8 : 5) / k;
@@ -1666,25 +1815,31 @@ const gvExt = (L, n) => { // the rings' reach past the body, in screen pixels: t
   return Math.max(ring ? (n.ts === 'unresolved' ? 7 : 5) : 0, n.policy || (L.ov && L.ov.root === n.id) ? 8 : 0, GV.sel === n.id || L.kfocus === n.id ? 11.5 : 0) + 1;
 };
 function gvLabels(L, ctx, focus, fset) {
-  const k = L.tf.k, hits = L.hits, ov = L.ov, C = [], B = [], top = L.free ? L.free.y0 - 4 : 0;
+  const k = L.tf.k, hits = L.hits, ov = L.ov, C = [], B = [], Bs = [], top = L.free ? L.free.y0 - 4 : 0;
   const at = n => [L.tf.x + k * (L.W / 2 + n.px), L.tf.y + k * (L.H / 2 + n.py)];
   for (const n of L.nodes) {
     if (n.va < .3 || gvOvA(L, n) === 0) continue;
     const rs = n.r * n.sc * n.va * k * (n.kind === 'state' ? 1.35 : 1), fg = n === focus ? 0 : gvFog(L, n.vzv), [sx, sy] = at(n), e = rs + gvExt(L, n);
-    B.push([sx - e, sy - e, sx + e, sy + e]);
+    if (!(ov && gvOff(L, n))) B.push([sx - e, sy - e, sx + e, sy + e]); // a body faded off the lit path never keeps a label off it
+    if (ov && ov.story && ov.story.has(n.id)) Bs.push(B[B.length - 1]);
     let tier;
     if (n === focus || n.id === GV.sel) tier = 0; else if (n.policy) tier = .5; else if (fset && fset.has(n.id)) tier = 1; else if (hits && hits.has(n.id)) tier = 2;
     else if ((ov || GV.kind) && gvOvA(L, n) < .3 && !(ov && ov.root === n.id)) continue; // dimmed by a filter or the round
     else if (fset || hits) tier = 7; // outside the focus: a faint label, last
-    else if (n.policy || (ov && ov.root === n.id)) tier = 3;
+    else if (n.policy || (ov && (ov.root === n.id || (ov.story && ov.story.has(n.id))))) tier = 3; // the story's bodies before the rest of the path
     else if (ov && ov.linN.has(n.id)) tier = 4;
     else if (gvHeavy(n)) tier = 5;
     else if (L.act.length <= 30 || k > (L.fitK || k) * 1.3) tier = 6; // a large design labels its questions once zoomed in
     else continue;
     if (tier >= 3 && fg > .5) continue;
-    C.push({n, tier, rs, fg, sx, sy, bold: n.policy || (ov && ov.root === n.id), s: tier * 1e6 - n.mass * (1 - 1.4 * fg)});
+    C.push({n, tier, rs, fg, sx, sy, bold: n.policy || (ov && (ov.root === n.id || (ov.story && ov.story.has(n.id)))), s: tier * 1e6 - n.mass * (1 - 1.4 * fg)});
   }
   C.sort((p, q) => p.s - q.s || (p.n.id < q.n.id ? -1 : 1));
+  gvBadges(L, ctx, at, B, Bs);
+  // a dashed hop that stands for rules between: its count beside its arrowhead, small, in the path's colour; labels keep clear
+  ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = L.T.bg; ctx.fillStyle = L.T.main;
+  for (const q of L.skips || []) { const w = ctx.measureText(q.t).width, x = q.x + 9, y = q.y + 4; ctx.globalAlpha = q.al; ctx.strokeText(q.t, x, y); ctx.fillText(q.t, x, y); B.push([x - 2, y - 11, x + w + 2, y + 3]); Bs.push(B[B.length - 1]); }
+  ctx.globalAlpha = 1;
   ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = L.T.bg; ctx.fillStyle = L.T.fg;
   L.labels = [];
   for (const c of C) {
@@ -1698,12 +1853,33 @@ function gvLabels(L, ctx, focus, fset) {
       [sx + d + w / 2, sy - d], [sx - d - w / 2, sy - d], [sx + d + w / 2, sy + d + 10], [sx - d - w / 2, sy + d + 10]]) {
       const x0 = cx - w / 2, y0 = by - 12, x1 = x0 + w, y1 = by + 3, last = cx === sx - d - w / 2 && by === sy + d + 10;
       if (y0 < top || x0 < 0 || x1 > L.W || y1 > (L.free ? L.free.y1 + 4 : L.H)) continue; // on the canvas, clear of the legend
-      if (!(must && last) && B.some(b => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1])) continue;
-      B.push([x0, y0, x1, y1]); L.labels.push(n.id); ctx.globalAlpha = Math.max(.15, 1 - 1.1 * c.fg) * n.va * (c.tier === 7 ? .45 : 1);
+      // a story body's label keeps clear of the story's bodies, badges and the labels before it, not of the rest of the path
+      if (!(must && last) && (c.tier === 3 && ov && ov.story && ov.story.has(n.id) ? Bs : B).some(b => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1])) continue;
+      B.push([x0, y0, x1, y1]); Bs.push(B[B.length - 1]); L.labels.push(n.id); ctx.globalAlpha = Math.max(.15, 1 - 1.1 * c.fg) * n.va * (c.tier === 7 ? .45 : 1);
       ctx.strokeText(t, cx, by); ctx.fillText(t, cx, by); break;
     }
   }
   ctx.globalAlpha = 1;
+}
+// Under the story's path, each step's key body (storyOf's key) wears the step's number on a disc in the lineage colour at its upper
+// right, outside its rings, in screen pixels; the labels keep clear of it.
+function gvBadges(L, ctx, at, B, Bs) {
+  L.badges = [];
+  const S0 = L.ov && L.ov.badge;
+  if (!S0) return;
+  ctx.font = '700 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const n of L.nodes) {
+    const k = S0.get(n.id);
+    if (!k || n.va < .3) continue;
+    const [sx, sy] = at(n), o = (n.r * n.sc * n.va * L.tf.k * (n.kind === 'state' ? 1.35 : 1) + gvExt(L, n)) * .72 + 4, x0 = sx + o, y = sy - o;
+    if (x0 < -8 || x0 > L.W + 8 || y < -8 || y > L.H + 8) continue;
+    const t = String(k), hw = Math.max(0, (ctx.measureText(t).width - 7) / 2), x = x0 + hw; // a pill: a disc for one character
+    ctx.globalAlpha = n.va; ctx.beginPath(); ctx.arc(x - hw, y, 7.5, Math.PI / 2, Math.PI * 1.5); ctx.arc(x + hw, y, 7.5, -Math.PI / 2, Math.PI / 2); ctx.closePath();
+    ctx.fillStyle = L.T.main; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = L.T.bg; ctx.stroke();
+    ctx.fillStyle = L.T.bg; ctx.fillText(t, x, y + .5);
+    B.push([x - hw - 8, y - 8, x + hw + 8, y + 8]); Bs.push(B[B.length - 1]); L.badges.push([n.id, k]);
+  }
+  ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
 }
 // The axis gizmo (3D): the world axes turned by the camera, far ends first; an end, clicked, looks along it.
 const GV_ENDS = [];
@@ -1728,15 +1904,23 @@ function gvOverlay(L, t) {
   const T = t && t.design && t.design.outline === L.D ? t.outline : null;
   L.avail = !!T; // a turn of this design is selected; the overlay may be off while it stays so
   if (!T) { L.ov = null; if (!T) L.ovT = null; for (const n of L.nodes) { n.os = null; n.ts = null; n.tc = null; } return; }
-  if (L.ovT !== t || !L.ov) {
+  if (L.ovT !== t || !L.ov || L.ovRes !== S.res) {
     const turnChanged = L.ovT !== t;
-    L.ovT = t;
+    L.ovT = t; L.ovRes = S.res;
     const path = lineage(T), main = new Set(mainChain(path).slice(1)), root = rootOf(T), byEdge = new Map();
-    const hops = path.filter(h => h.from).map(h => ({s: baseOf(h.ref) || h.ref, t: baseOf(h.from) || h.from, via: h.via, main: main.has(h), declared: h.via === 'declared'}));
+    let hops = path.filter(h => h.from).map(h => ({s: baseOf(h.ref) || h.ref, t: baseOf(h.from) || h.from, via: h.via, main: main.has(h), declared: h.via === 'declared'}));
+    let linN = new Set(path.map(h => baseOf(h.ref) || h.ref)), rootId = root ? baseOf(root.ref) || root.ref : null, story = null, badge = null;
+    if (!path.length) { // no policy lineage: the story's path, its walk from the result over the entries' hops
+      const res = resultOf(t).ref, sp = res ? storyPath(t, ixOf(L.D), res) : null;
+      if (sp) ({hops, linN, root: rootId, story, badge} = sp);
+      // a question is asked of the state by its oracle, which the record logs no read for: the design's edge stands in,
+      // drawn as asked, from the state to each question a step names
+      if (story && story.has('t:state')) for (const [b] of badge) { const n = L.byId.get(b);
+        if (n && n.kind === 'question' && L.adj.get(b).has('t:state') && !hops.some(h => h.s === 't:state' && h.t === b)) hops.push({s: 't:state', t: b, via: 'asked', main: true, declared: false, asked: true}); }
+    }
     for (const h of hops) h.edge = !!(L.adj.get(h.s) && L.adj.get(h.s).has(h.t)); // carried by a design edge
     for (const h of hops) { const k = h.s + '|' + h.t, o = byEdge.get(k); if (!o || (h.main && !o.main)) byEdge.set(k, h); }
-    L.ov = {t, hops, byEdge, linN: new Set(path.map(h => baseOf(h.ref) || h.ref)), root: root ? baseOf(root.ref) || root.ref : null,
-      maxR: Math.max(0, ...(T.rounds || []).map(r => r.round || 0))};
+    L.ov = {t, hops, byEdge, linN, root: rootId, story, badge, maxR: Math.max(0, ...(T.rounds || []).map(r => r.round || 0))};
     if (turnChanged && GV.step != null && GV.step > L.ov.maxR) GV.step = null; // another turn keeps the round shown when it has it, else shows its last
   }
   const step = gvStepOf(L);
@@ -1756,7 +1940,57 @@ function gvOverlay(L, t) {
     n.ts = !held && !open ? 'untested' : !held ? 'unresolved' : open ? 'mixed' : 'answered';
   }
 }
+// The hop an edge carries, lit: both its ends hold an entry by the round shown; under a story's path only its main chain,
+// a hop off it lit for the body hovered or selected (touch), else drawn as the design's edge.
+function gvLitHop(L, a, b, touch) {
+  const ov = L.ov, h = ov ? ov.byEdge.get(a.id + '|' + b.id) : null;
+  return h && gvShown(a) && gvShown(b) && (h.main || !ov.story || touch) ? h : null;
+}
 const gvStepOf = L => (!L.ov ? 0 : GV.step == null ? L.ov.maxR : gvClamp(Math.round(GV.step), 0, L.ov.maxR));
+// The story's path, for a turn with no policy lineage: the hop walk from the result, each step a hop from the entry read to
+// the one that read it. Its main chain is the hops the story names (storyOf's main), and the walk's way from the result to
+// each ref of its reach, a hop the walk reached another way drawn too; its root the reading's answer; story maps each body
+// the story names to its step's number. Null when the walk holds no hop: a record before format 12 that names no read
+// lights nothing, as before.
+const PATH_NEAR = 3; // a story body this many hops or fewer from the main chain joins it hop by hop; further, by one dashed hop
+// The shortest way down an entry's hops to one that passes ok: its refs, from the entry to that one; null when none does.
+function nearestOn(t, ref, ok) {
+  const seen = new Set([keyOf(t, ref)]), Q = [[ref]];
+  for (let i = 0; i < Q.length; i++) {
+    const way = Q[i], r = way[way.length - 1];
+    if (i && ok(r)) return way;
+    const e = entryAt(t, r);
+    for (const x of (e && e.hops) || []) { const k = keyOf(t, x.ref); if (!seen.has(k)) { seen.add(k); Q.push([...way, x.ref]); } }
+  }
+  return null;
+}
+function storyPath(t, X, res) {
+  const walk = hopWalk(t, res), body = r => baseOf(r) || r, key = (a, b) => body(a) + '|' + body(b);
+  if (walk.length < 2) return null;
+  const st = storyOf(t, X, givenOf(t.outline), res), by = new Map(walk.map(w => [w.e ? w.e.ref : w.ref, w]));
+  const main = new Set(st.main.map(([a, b]) => key(a, b)));
+  for (const r of st.reach) for (let w = by.get(keyOf(t, r)); w && w.up; w = w.up) main.add(key(w.ref, w.up.ref));
+  const hops = walk.filter(w => w.up).map(w => ({s: body(w.ref), t: body(w.up.ref), via: 'read', main: main.has(key(w.ref, w.up.ref)), declared: false}));
+  for (const k of main) if (!hops.some(h => h.s + '|' + h.t === k)) { const [s, t2] = k.split('|'); hops.push({s, t: t2, via: 'read', main: true, declared: false}); }
+  // a body the story names that no main hop reaches joins the chain by the shortest way its own reads reach it: within
+  // PATH_NEAR hops, each hop lit; further, one dashed hop from where they meet it, naming the rules between
+  const onMain = () => new Set([].concat(...hops.filter(h => h.main).map(h => [h.s, h.t])));
+  for (const b of st.at.keys()) {
+    if (b === 't:state' || onMain().has(b)) continue;
+    const on = onMain(), way = nearestOn(t, b, r => r !== b && on.has(body(r)));
+    if (!way) continue;
+    if (way.length - 1 <= PATH_NEAR) for (let i = way.length - 1; i > 0; i--) {
+      const s0 = body(way[i]), t0 = body(way[i - 1]), h = hops.find(x => x.s === s0 && x.t === t0);
+      if (h) h.main = true; else hops.push({s: s0, t: t0, via: 'read', main: true, declared: false});
+    } else hops.push({s: body(way[way.length - 1]), t: b, via: 'skip', main: true, declared: false, skip: way.length - 2});
+  }
+  const lit = [].concat(...hops.filter(h => h.main).map(h => [h.s, h.t]));
+  return {hops: hops.filter(h => h.s !== h.t), linN: new Set([...lit, ...st.at.keys()]), root: st.end ? body(st.end) : null, story: st.at, badge: st.key};
+}
+// Off the lit path a body fades: by default under the story's path, and with the key l under a policy lineage. The key
+// l turns either over; a hovered or selected body shows in full.
+const gvFades = L => !!L.ov && (L.ov.story ? !GV.lin : GV.lin);
+const gvOff = (L, n) => gvFades(L) && !L.ov.linN.has(n.id) && L.hov !== n && GV.sel !== n.id;
 
 /* the detail panel: everything the outline, and the turn shown, say of the selected body; with none, of the design */
 // The body's entry in the turn shown: its mark, the round, and its value in full (folded when long).
@@ -1954,7 +2188,7 @@ function gvOvPanel(L) {
   box.innerHTML = `<div class="gv-hd"><span class="gv-tn" title="${esc(t.path || '')}">${esc(turnName(t, cur().turns.indexOf(t)))}</span></div>
     <div class="gv-verdict">${verdictHTML(t, ixOf(L.D))}</div>
     <button class="gv-link" data-view-go="turn" title="The turn in plain words: what it was given, the rows that decided it, what was asked and why">why → Turn</button>
-    <div class="gv-row"><button class="btn" data-gvact="play">${gvPlay ? 'pause' : 'play'}</button><input type="range" id="gvround" min="0" max="${ov.maxR}" value="${gvStepOf(L)}" aria-label="the round shown (a and d step it)"><span class="gv-stat" id="gvroundl"></span></div>
+    <div class="gv-row"><button class="btn" data-gvact="play">${gvPlay ? 'pause' : 'play'}</button><input type="range" id="gvround" min="0" max="${ov.maxR}" value="${gvStepOf(L)}" aria-label="the round shown (a and d step it)"><span class="gv-stat" id="gvroundl"></span></div>${ov.story ? `<div class="gv-row"><button class="btn" data-gvact="lin" aria-pressed="${GV.lin}" title="l: everything off the story's path is faded; press to show it in full, again to fade it">${gvLinLabel()}</button></div>` : ''}<div class="gv-row"><button class="btn" data-gvact="path" title="p: frame the lit path; f frames everything again">zoom to the path (p)</button></div>
     <div class="gv-stat" id="gvroundd"></div>
     <div class="gv-k">entries</div><div class="gv-key" id="gvkey"></div><div class="gv-k" id="gvtkh">targets</div><div class="gv-key" id="gvtkey"></div>${note ? `<div class="gv-note">${note}</div>` : ''}`;
   gvOvKey(L);
@@ -1990,7 +2224,7 @@ function gvSnapshot(L) {
     pos: Object.fromEntries(L.nodes.map((n, i) => [n.id, L.ease ? L.ease.to[i] : [n.x, n.y, n.z]])),
     marks: L.ov ? Object.fromEntries(L.nodes.filter(n => n.os).map(n => [n.id, n.os])) : null,
     tstate: L.ov ? Object.fromEntries(L.nodes.filter(n => n.ts).map(n => [n.id, n.ts])) : null, ov: !!L.ov, rings: Object.assign({}, L.rings), lit: L.lit.slice(),
-    hops: L.ov ? L.ov.hops.map(h => Object.assign({}, h)) : [], root: L.ov ? L.ov.root : null,
+    hops: L.ov ? L.ov.hops.map(h => Object.assign({}, h)) : [], root: L.ov ? L.ov.root : null, badges: (L.badges || []).slice(), fades: gvFades(L),
     step: gvStepOf(L), rounds: L.ov ? L.ov.maxR : null, sel: GV.sel, labels: (L.labels || []).slice(), size: [L.W, L.H], box: L.act.length ? box : null};
 }
 // The window resized: the canvas takes its new size, the camera refits only if the user has not moved it, and nothing
@@ -2063,6 +2297,7 @@ function gvSet(k, v) {
     const st = gvStepOf(L); // the entries new in the round shown pulse once, unless motion is reduced
     L.pulse = L.ov && gvAnim() ? {f: 0, ids: new Set(L.ov.t.idx.all.filter(e => (e.round || 0) === st).map(e => baseOf(e.ref) || e.ref))} : null;
   } else if (k === 'st' || k === 'tg') gvOvKey(L);
+  else if (k === 'lin') { const b = document.querySelector ? document.querySelector('#gvov [data-gvact="lin"]') : null; if (b) { b.textContent = gvLinLabel(); b.setAttribute('aria-pressed', String(GV.lin)); } }
   if (k !== 'find') writeHash();
   if (k === 'kind' || k === 'light') gvLegend(L);
   gvNone(L); gvDraw(L); gvSnapshot(L); gvKick();
@@ -2081,8 +2316,10 @@ function gvAct(a) {
   const L = gvL;
   if (!L) return;
   if (a === 'fit') gvFit(L);
+  else if (a === 'path' && L.ov) gvFitPath(L);
   else if (a === 'unselect') { gvSelect(L, null); const c = $('gvc'); if (c && c.focus) c.focus({preventScroll: true}); }
   else if (a === 'help') gvHelp(!GV.help);
+  else if (a === 'lin' && L.ov) return gvSet('lin', !GV.lin);
 
   else if (a === 'play' && L.ov) {
     if (gvPlay) { clearTimeout(gvPlay); gvPlay = null; } else {
@@ -2093,6 +2330,7 @@ function gvAct(a) {
   }
   gvDraw(L); gvSnapshot(L); gvKick();
 }
+const gvLinLabel = () => (GV.lin ? 'fade what is off the path (l)' : 'show everything in full (l)');
 function gvOvPlayLabel() { const b = document.querySelector ? document.querySelector('#gvov [data-gvact="play"]') : null; if (b) b.textContent = gvPlay ? 'pause' : 'play'; }
 function gvHelp(on) { GV.help = !!on; const h = $('gvhelp'), b = $('gvhelpb'); if (h) h.hidden = !on; if (b && b.setAttribute) b.setAttribute('aria-expanded', String(!!on)); }
 // Keys walk the bodies without a mouse: . the next and , the previous, in a fixed order (heavy bodies first, by mass then id);
@@ -2151,8 +2389,9 @@ function gvKey(ev) {
   else if (c === '-' || c === '_') gvZoomBy(L, .8);
   else if (c === 'f') gvFit(L);
   else if (c === 's') gvFitSel(L);
+  else if (c === 'p' && L.ov) gvFitPath(L);
   else if (c === 'h') { if (L.view3) gvHome(L); else gvFit(L); }
-  else if (c === 'l' && L.ov) gvSet('lin', !GV.lin); // lineage only
+  else if (c === 'l' && L.ov) gvSet('lin', !GV.lin); // fade what is off the lit path, or show it in full
   else if (c === '3') { gvSet('mode3', !GV.mode3); $('gv3').checked = GV.mode3; }
   else if (c === '/') { const f = $('gvsearch'); if (f.focus) f.focus(); }
   else if ((c === 'a' || c === 'd') && L.ov) gvSet('step', gvClamp(gvStepOf(L) + (c === 'd' ? 1 : -1), 0, L.ov.maxR)); // previous / next round, no wrap

@@ -518,10 +518,10 @@ def test_a_design_alone_opens_on_gravity_with_its_summary(tmp_path: Path) -> Non
 
 @needs_node
 def test_turn_leads_with_what_happened(tmp_path: Path, turns: dict[str, bytes]) -> None:
-    """Under the verdict and before what the turn was given, Turn says what happened: a record
-    decision's set fields one to a line, the decision's JSON folded; each tool source a gate let
-    run, with the gate's value and what it was given; each one held back and what held it; the
-    tool sources with no gate; and how much was asked."""
+    """Under the verdict and before what the turn was given, Turn says what happened: the story
+    alone, with nothing folded under it. What the result rested on, what it left unread, the
+    sources read on every turn and how much was asked are not said there: the story and
+    Gravity's lit path say them."""
     shown = _run(
         page(turns, [DESIGN]),
         tmp_path,
@@ -529,40 +529,27 @@ def test_turn_leads_with_what_happened(tmp_path: Path, turns: dict[str, bytes]) 
           const out = {}, host = () => document.getElementById("vTurn").innerHTML;
           S.view = "turn"; S.turn = at("decided.json"); drawView(); out.decided = strip(host());
           S.turn = at("undecided.json"); drawView(); out.undecided = strip(host());
-          const t = curTurn(), X = ixOf(t.design.outline), d = t.outline.decision;
-          t.outline.decision = Object.assign({}, d, {holds: "value", value: {route: "email",
-            email: {kind: "done", reply: {text: "Found 25 emails from today. Showing the newest.",
-            count: 25}}, calendar: null}});
-          out.fields = strip(whatHappenedHTML(t, X));
-          out.folded = verdictHTML(t, X, false, true);
-          t.outline.decision = d;
           return out; })()""",
     )
     decided = shown["decided"]
     assert decided.index("What happened") < decided.index("The turn was given")
     assert decided.index("Decided") < decided.index("What happened")
-    assert "What happenedgivensubject “Server down”body “Nothing loads since 9.”did" in decided
-    assert "desk → t:ticket round 2, because d:urgency was yes, with t:state.subject" in decided
-    assert "held back" not in decided
-    assert "2 answers from 1 question source over 2 rounds" in decided
-    und = shown["undecided"]
-    assert "held backdesk runs when d:urgency is yes; this turn d:urgency was" in und
-    assert "did" not in und.split("What happened")[1].split("held back")[0]
-    fields = shown["fields"]
-    assert "route email" in fields
-    assert "email.kind done" in fields
-    assert "email.reply.text “Found 25 emails from today. Showing the newest.”" in fields
-    assert "email.reply.count 25" in fields
-    assert "calendar" not in fields  # a null field is left out
-    assert "<summary>the decision as JSON</summary>" in shown["folded"]
+    assert (
+        "What happenedGiven subject “Server down”; body “Nothing loads since 9.”."
+        "q:urgent answered yes (p 0.85).Did 1 tool call: desk → t:ticket with t:state.subject"
+        " Server down.The turn was given"
+    ) in decided
+    head = decided.split("The turn was given")[0]
+    for cut in ("the lines it is drawn from", "rested on", "left unread", "read on every turn"):
+        assert cut not in head, cut
+    assert "Held back" in shown["undecided"].split("The turn was given")[0]
 
 
 @needs_node
 def test_with_no_policy_the_reader_names_the_result(tmp_path: Path) -> None:
     """A record that names no policy has no decision, so What happened offers the rules no other
     rule reads, and any ref a link names, as the entry the reader acts on; the one named is
-    shown field by field and kept in the link as ``res``. With bounds, it lists the checks the
-    turn's entries cleared, closest first."""
+    kept in the link as ``res``."""
     doc = {"decided.json": showcase.policy_free_record("decided")}
     shown = _run(
         page(doc, [showcase.policy_free()]),
@@ -579,43 +566,49 @@ def test_with_no_policy_the_reader_names_the_result(tmp_path: Path) -> None:
           S.res = null; readHash(); out.read = S.res;
           location.hash = "#view=turn&turn=0&res=d:nothing"; readHash(); drawView();
           out.missing = text();
-          const t = curTurn(), e = t.idx.all.find((x) => x.ref === "q:urgent");
-          const was = e.bounds;
-          e.bounds = [{role: "bar", param: "urgent/bar", bound: 0.6, by: "urgency", key: null,
-            measure: "p(yes)", measured: 0.9, distance: 0.3, side: "clear", per_label: null},
-            {role: "bar", param: "urgent/low", bound: 0.8, by: "urgency", key: null,
-            measure: "p(yes)", measured: 0.9, distance: 0.1, side: "clear", per_label: null},
-            {role: "bar", param: "urgent/high", bound: 0.95, by: "urgency", key: null,
-            measure: "p(yes)", measured: 0.9, distance: -0.05, side: "short", per_label: null}];
-          out.checks = strip(whatHappenedHTML(t, ixOf(t.design.outline)));
-          e.bounds = was;
           return out; })()""",
     )
     assert "the entry you act on choose…d:act (inferred: largest upstream)" in shown["none"]
     assert "read by no other rule" not in shown["none"]  # an optgroup label, not text
-    assert "escalate" in shown["none"].split("The turn was given")[0]
     assert "res" not in shown["unpicked"]  # inferred, not picked
     assert shown["inferred"] is None
     named = shown["named"].split("The turn was given")[0]
-    assert "escalate" in named
     assert "inferred" not in named
     assert "res=d%3Aact" in shown["hash"] or "res=d:act" in shown["hash"]
     assert shown["read"] == "d:act"
     assert "d:nothing has no entry in this turn" in shown["missing"]
-    checks = shown["checks"]
-    assert "checks cleared · closest first" in checks
-    low, bar = checks.index("cleared urgent/low 0.8 by 0.1"), checks.index("cleared urgent/bar")
-    assert low < bar
-    assert "urgent/high" not in checks  # short of its bound: not a check cleared
+
+
+@needs_node
+def test_a_function_policy_says_what_it_read_or_what_it_declares(tmp_path: Path) -> None:
+    """A function policy's entry with no ``read`` lists its declared reads as declared; one
+    with ``read`` lists what it read, in order, and what it left unread."""
+    shown = _run(
+        page({"plain.json": showcase.stored("plain.record")}, [PLAIN]),
+        tmp_path,
+        """(() => {
+          const out = {}, text = () => strip(document.getElementById("vTurn").innerHTML);
+          S.view = "turn"; S.turn = 0; drawView(); out.declared = text();
+          const v = curTurn().idx.byRef.get("d:verdict");
+          v.read = ["t:state.subject", "d:flag"]; v.unread = ["q:urgent"]; drawView();
+          out.read = text(); v.read = []; v.unread = ["d:flag"]; drawView(); out.none = text();
+          return out; })()""",
+    )
+    assert "It declares these reads; what it read is not recorded:" in shown["declared"]
+    read = shown["read"]
+    assert "It read, in the order it first read them:t:state.subject" in read
+    assert "It left these declared reads unread: q:urgent." in read
+    assert "not recorded" not in read
+    none = "It read nothing it declares.It left these declared reads unread: d:flag."
+    assert none in shown["none"]
 
 
 @needs_node
 def test_with_no_policy_the_result_is_inferred_and_said(tmp_path: Path) -> None:
     """Unpicked, the result is the rule no other rule reads, with an entry in the turn, that has
     the most distinct nodes upstream over the design's edges, ties to the first ref; its prose
-    string leaves are its result text, and a value whose top-level members are mostly null says
-    how many are unset, naming them when 8 or fewer. Given opens with the state's top-level
-    text, and is left out when the state holds none."""
+    string leaves are the story's result text. Given opens with the state's top-level text,
+    and is left out when the state holds none."""
     doc = {"decided.json": showcase.policy_free_record("decided")}
     shown = _run(
         page(doc, [showcase.policy_free()]),
@@ -634,11 +627,6 @@ def test_with_no_policy_the_result_is_inferred_and_said(tmp_path: Path) -> None:
           e.value = {reply: {text: "Escalated to the on-call desk."}, code: "no-space-but-long",
             short: "on call", a: null, b: null, c: null, d: null};
           out.said = wh();
-          e.value = Object.fromEntries([["set", 1]].concat("abcdefghi".split("").map((k) =>
-            [k, null])));
-          out.many = wh();
-          e.value = {a: 1, b: "x", c: null, d: null, f: 2};
-          out.few = wh();
           e.value = v;
           const st = t.outline.state.value;
           out.given = wh();
@@ -649,15 +637,11 @@ def test_with_no_policy_the_result_is_inferred_and_said(tmp_path: Path) -> None:
     assert shown["wider"] == "d:urgency"  # two upstream against none
     assert shown["tie"] == "d:act"  # no edges: a tie, to the first ref
     said = shown["said"]
-    assert "result textreply.text “Escalated to the on-call desk.”" in said
+    assert "Result text “Escalated to the on-call desk.”." in said
     assert "“no-space-but-long”" not in said
     assert "“on call”" not in said
-    assert "4 of 7 members unset: a, b, c, d" in said
-    assert "9 of 10 members unset" in shown["many"]
-    assert "unset:" not in shown["many"]  # more than 8: counted, not named
-    assert "unset" not in shown["few"]  # 2 of 5: not mostly null
-    assert shown["given"].startswith("What happenedgivensubject “Server down”body “Nothing loads")
-    assert "given" not in shown["none"]
+    assert shown["given"].startswith("What happenedGiven subject “Server down”; body “Nothing")
+    assert "given" not in shown["none"].lower()
 
 
 @needs_node
@@ -2414,7 +2398,7 @@ def test_the_gravity_canvas_names_its_keys_and_the_panels_are_live_regions() -> 
     assert 'id="gvlive" class="gv-sr" role="status"' in html
     assert 'id="gvroundl"></span>' in html  # play's ticks are not announced
     assert html.count("aria-live=") == html.count('role="status"') == 1  # one live region
-    assert "l shows the lineage only" in canvas
+    assert "l fades what is off the lit path or shows it in full again" in canvas
     # the focus order: the toolbar, the canvas, the legend, then the panels
     order = [html.index(f'id="{i}"') for i in ("gvbar", "gvc", "gvlegend", "gvov", "gvside")]
     assert order == sorted(order)
@@ -2928,7 +2912,9 @@ def test_the_help_says_what_the_page_draws() -> None:
         "<b>!</b> short",
         "A hop named by a marker is thin",
         "not a record of what was read",
-        "<kbd>l</kbd> lineage only",
+        "<kbd>l</kbd> fade what is off the lit path, or show it in full",
+        "lights its story's path instead",
+        "wears its step's badge",
     ):
         assert words in helpbox, words
 
@@ -4264,8 +4250,8 @@ def test_gravity_draws_a_design_that_names_no_policy_with_no_centre_or_lean(
     tmp_path: Path,
 ) -> None:
     """With no policy no body is the centre: no extra mass, ring, legend chip or "decides
-    between", no lean along x, and no steps to a policy in the panel; a turn over it lights no
-    lineage and notches no root."""
+    between", no lean along x, and no steps to a policy in the panel; a turn over it lights its
+    story's path in place of a lineage, rooted at the answer the story reads."""
     free, named = showcase.policy_free(), DESIGN
     expression = """(() => { render(); const L = gvL;
       const side = () => strip(document.getElementById("gvside").innerHTML);
@@ -4295,6 +4281,361 @@ def test_gravity_draws_a_design_that_names_no_policy_with_no_centre_or_lean(
         assert "no path to the policy" not in panel
         assert "decides between" not in panel
     assert "step to the policy" in before["urgency"]
-    assert (shown["root"], shown["hops"]) == (None, 0)
+    assert shown["root"] == "q:urgent"
+    assert shown["hops"] > 0
     assert "Finished in 2 rounds" in shown["ov"]
     assert "No decision" not in shown["ov"]
+
+
+def _story(html: str) -> list[str]:
+    """The story's steps in a What happened section's HTML, each as the text a reader sees."""
+    m = re.search(r'<ol class="story">(.*?)</ol>', html, re.S)
+    return [re.sub(r"<[^>]*>", "", x) for x in m[1].split("<li>")[1:]] if m else []
+
+
+@needs_node
+def test_the_story_names_a_branch_point_and_the_reading_inside_it(tmp_path: Path) -> None:
+    """A rule on the result's walk with an outline ``branch`` is a branch point: the story says
+    which read it took, on the strings it read before, each followed down to the answer it came
+    from, and how many alike reads it left unread. The reading is the first answer that is not
+    a gate inside the taken read, not entering what the reads before it reached; with no branch
+    it is the first answer on the result's walk, a gate when there is no other, and on the way
+    to it each table's entry that holds a string."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => {
+          const t = cur().turns[0], X = ixOf(t.design.outline), out = {}, by = (r) =>
+            t.idx.byRef.get(r), act = by("d:act"), ticket = by("t:ticket"), urg = by("d:urgency");
+          S.res = null; out.plain = whatHappenedHTML(t, X);
+          urg.rows = [2]; out.table = whatHappenedHTML(t, X); urg.rows = null;
+          Object.assign(act, {read: ["d:urgency", "t:ticket"], hops: [{ref: "d:urgency",
+            via: "read"}, {ref: "t:ticket", via: "read"}], branch: {took: "t:ticket", over:
+            ["t:a/ticket", "t:b/ticket", "t:c/ticket", "t:d/ticket"]}});
+          ticket.hops = [{ref: "q:urgent", via: "read"}, {ref: "q:tone", via: "read"}];
+          out.branch = whatHappenedHTML(t, X);
+          return out; })()""",
+    )
+    plain = _story(shown["plain"])
+    assert plain[1] == "q:urgent answered yes (p 0.85)."  # a gate: there is no other answer
+    table = "q:urgent answered yes (p 0.85); on the way, d:urgency = yes."
+    assert _story(shown["table"])[1] == table
+    branch = _story(shown["branch"])
+    assert branch[1] == (
+        "d:act took t:ticket on d:urgency = yes, from q:urgent yes (p 0.85), and left 4 alike"
+        " reads unread: t:a/ticket, t:b/ticket, t:c/ticket +1 more."
+    )
+    # q:urgent is reached from d:urgency, read before the branch: the reading is q:tone
+    assert branch[2] == "Inside t:ticket, q:tone answered cold (p 0.8)."
+    assert "the lines it is drawn from" not in shown["branch"]
+
+
+@needs_node
+def test_the_story_says_what_a_tool_was_given_and_what_was_held_back(tmp_path: Path) -> None:
+    """A tool call is said with the set scalar members of what it was given, nested ones by
+    dotted path; a held-back source with the gate's value, those the design does not put
+    upstream of the result counted apart; the result's prose is its result text. A gate whose
+    reads never reach the reading's lane (here d:urgency, reading q:urgent, beside the reading
+    q:tone) is a lane of its own, and every lane is then lettered."""
+    turns = {
+        "decided.json": showcase.stored("decided.record"),
+        "undecided.json": showcase.stored("undecided.record"),
+    }
+    shown = _run(
+        page(turns, [DESIGN]),
+        tmp_path,
+        """(() => {
+          const out = {}, wh = (p) => { const t = cur().turns[at(p)];
+            return whatHappenedHTML(t, ixOf(t.design.outline)); };
+          const t = cur().turns[at("decided.json")], st = t.idx.byRef.get("t:state");
+          const was = st.value;
+          st.value = {subject: {to: "desk", n: 2, none: null, deep: {at: "9am"}, list: [1, 2]},
+            body: "Nothing loads since 9."};
+          out.did = wh("decided.json"); st.value = was;
+          out.held = wh("undecided.json");
+          { const u = cur().turns[at("undecided.json")];
+            out.lab = storyOf(u, ixOf(u.design.outline), givenOf(u.outline), resultOf(u).ref).lab; }
+          const act = t.idx.byRef.get("d:act"), v = act.value;
+          act.value = {reply: {text: "Escalated to the desk."}};
+          out.said = wh("decided.json"); act.value = v;
+          const u = cur().turns[at("undecided.json")], UD = u.design.outline;
+          u.design.outline = Object.assign({}, UD, {edges: []}); IX.delete(UD);
+          out.apart = whatHappenedHTML(u, ixOf(u.design.outline)); u.design.outline = UD;
+          return out; })()""",
+    )
+    did = _story(shown["did"])
+    assert "Did 1 tool call: desk → t:ticket with to desk, n 2, deep.at 9am." in did
+    assert _story(shown["held"])[-1] == (
+        "Held back desk (d:urgency was unsure), apart from the work above."
+    )
+    assert shown["lab"] == ["▶", "a1", "b1"]
+    assert _story(shown["said"])[-1] == "Result text “Escalated to the desk.”."
+    assert _story(shown["apart"])[-1] == (
+        "Held back 1 tool source, none upstream of d:act in the design: desk."
+    )
+
+
+@needs_node
+def test_the_story_leaves_out_what_the_record_does_not_hold(tmp_path: Path) -> None:
+    """A record before format 12 holds no read, so no rule is a branch point; one no design
+    pairs with names no hop, so the story says only what was given; a step the record holds
+    nothing for is left out, never guessed."""
+    turns = {
+        "f10.json": (FORMAT_10 / "record.json").read_bytes(),
+        "normal.json": _ledger("normal-8"),
+    }
+    shown = _run(
+        page(turns, DESIGNS),
+        tmp_path,
+        """cur().turns.map((t) => [t.path, whatHappenedHTML(t, t.design ?
+          ixOf(t.design.outline) : null)])""",
+    )
+    story = {p: _story(h) for p, h in shown}
+    assert story["f10.json"] == ["Given “hello”.", "q:spam answered yes (p 0.9)."]
+    assert story["normal.json"] == ["Given subject “hello”; to “dana@example.com”."]
+
+
+# ---------- the story's path in Gravity, and its step numbers ----------
+
+
+@needs_node
+def test_with_no_policy_gravity_lights_the_story_s_path(tmp_path: Path) -> None:
+    """A record that names no policy has no lineage, so Gravity lights its story's path: the hop
+    walk from the result, each hop from the entry read to the one that read it. Its main chain
+    runs to what the story names: the branch rule, the read it took and the chain it took it on,
+    the answer read inside it and the tool call's result; its root is that answer. Each question
+    a step names takes a hop from the state, which the design declares and no read logs."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => { S.view = "gravity"; S.turn = 0; S.res = null; render(); const L = gvL, out = {};
+          const hops = () => L.ov.hops.map((h) => h.s + ">" + h.t + (h.main ? " main" : "")).sort();
+          out.plain = hops(); out.root = L.ov.root; out.lit = [...L.ov.linN].sort();
+          const t = curTurn(), by = (r) => t.idx.byRef.get(r), act = by("d:act");
+          Object.assign(act, {read: ["d:urgency", "t:ticket"], hops: [{ref: "d:urgency",
+            via: "read"}, {ref: "t:ticket", via: "read"}], branch: {took: "t:ticket", over:
+            ["t:a/ticket"]}});
+          by("t:ticket").hops = [{ref: "q:tone", via: "read"}];
+          L.ov = null; gvOverlay(L, t); out.branch = hops(); out.broot = L.ov.root;
+          return out; })()""",
+    )
+    # q:urgent is asked of the state, which logs no read: the design's edge draws the hop to it
+    assert shown["plain"] == [
+        "d:urgency>d:act main",
+        "q:urgent>d:urgency main",
+        "t:state>q:urgent main",
+        "t:ticket>d:act main",
+    ]
+    assert shown["root"] == "q:urgent"
+    assert shown["lit"] == ["d:act", "d:urgency", "q:urgent", "t:state", "t:ticket"]
+    # d:act took t:ticket on d:urgency = yes, from q:urgent; inside it q:tone answered
+    assert shown["branch"] == [
+        "d:urgency>d:act main",
+        "q:tone>t:ticket main",
+        "q:urgent>d:urgency main",
+        "t:state>q:tone main",
+        "t:state>q:urgent main",
+        "t:ticket>d:act main",
+    ]
+    assert shown["broot"] == "q:tone"
+
+
+@needs_node
+def test_under_the_story_s_path_a_read_off_its_chain_shows_for_the_focus_only(
+    tmp_path: Path,
+) -> None:
+    """Under the story's path only its main chain is lit; a hop the walk reached off it is drawn as
+    the design's edge, unless it touches the body hovered or selected. Under a policy lineage every
+    hop stays lit."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => { S.view = "gravity"; S.turn = 0; S.res = null; render(); const L = gvL;
+          const a = L.byId.get("q:urgent"), b = L.byId.get("d:act"), h = {s: a.id, t: b.id,
+            via: "read", main: false, declared: false};
+          L.ov.byEdge.set(a.id + "|" + b.id, h);
+          const out = {off: !!gvLitHop(L, a, b, false), touch: !!gvLitHop(L, a, b, true)};
+          const story = L.ov.story; L.ov.story = null; out.lineage = !!gvLitHop(L, a, b, false);
+          L.ov.story = story; return out; })()""",
+    )
+    assert shown == {"off": False, "touch": True, "lineage": True}
+
+
+@needs_node
+def test_a_held_back_tool_is_off_the_story_s_path_and_the_rule_that_held_it_is_on(
+    tmp_path: Path,
+) -> None:
+    """A tool the turn held back did not run, so it is off the story's path; the rule that held it
+    back ran, wears the step's number, and joins the main chain by its own reads."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => { S.view = "gravity"; S.turn = 0; S.res = null; render();
+          const L = gvL, t = curTurn(), by = (r) => t.idx.byRef.get(r);
+          Object.assign(by("d:act"), {read: ["d:urgency"],
+            hops: [{ref: "d:urgency", via: "read"}]});
+          by("d:urgency").hops = [{ref: "q:urgent", via: "read"}];
+          const gate = by("d:urgency");
+          const desk = t.outline.review.sources.find((x) => x.source === "desk");
+          desk.outcome = "not asked";
+          L.ov = null; gvOverlay(L, t);
+          const st = storyOf(t, ixOf(L.D), givenOf(t.outline), "d:act");
+          return {gates: st.gates, toolOn: st.at.has("t:ticket"), lit: L.ov.linN.has("t:ticket"),
+            gateStep: L.ov.badge.get(gate.ref)}; })()""",
+    )
+    assert shown["gates"] == ["d:urgency"]
+    assert shown["toolOn"] is False
+    assert shown["lit"] is False
+    assert shown["gateStep"] is not None
+
+
+@needs_node
+def test_a_story_body_joins_the_chain_by_the_shortest_way_its_reads_reach_it(
+    tmp_path: Path,
+) -> None:
+    """A body the story names that no main hop reaches joins by the shortest way down its own
+    hops to the chain: within three hops each is lit, further one dashed hop names the rules
+    between. The way is breadth first, so a longer way found first never wins."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => { S.view = "gravity"; S.turn = 0; render(); const t = curTurn();
+          const by = (r) => t.idx.byRef.get(r);
+          by("d:act").hops = [{ref: "t:ticket", via: "read"}, {ref: "d:urgency", via: "read"}];
+          by("t:ticket").hops = [{ref: "q:tone", via: "read"}];
+          by("q:tone").hops = [{ref: "q:urgent", via: "read"}];
+          by("d:urgency").hops = [{ref: "q:urgent", via: "read"}];
+          return {way: nearestOn(t, "d:act", (r) => r === "q:urgent"),
+            none: nearestOn(t, "d:act", (r) => r === "t:state"), near: PATH_NEAR}; })()""",
+    )
+    assert shown["way"] == ["d:act", "d:urgency", "q:urgent"]
+    assert shown["none"] is None
+    assert shown["near"] == 3
+
+
+@needs_node
+def test_each_body_the_story_names_wears_its_step_s_number(tmp_path: Path) -> None:
+    """Under the story's path, each step's key body wears the step's badge in the lineage
+    colour, and each body the story names has its label drawn bold."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => { S.view = "gravity"; S.turn = 0; S.res = null; render(); frames(40);
+          const L = gvL; """
+        + _RECORDER
+        + """
+          rec.ev.length = 0; gvDraw(L); gvSnapshot(L);
+          return {badges: LAST_GRAVITY.badges.slice().sort(), texts: rec.ev.filter((e) =>
+            e.k === "fillText").map((e) => e.a[0]), story: [...L.ov.story].sort()}; })()""",
+    )
+    assert shown["story"] == [["q:urgent", 2], ["t:state", 1], ["t:ticket", 3]]
+    # no branch point: one lane, its steps plain numbers between the request's start mark
+    assert shown["badges"] == [["q:urgent", "1"], ["t:state", "▶"], ["t:ticket", "2"]]
+    for k in ("▶", "1", "2"):
+        assert k in shown["texts"]
+
+
+@needs_node
+def test_each_branch_point_opens_a_lane_and_the_work_inside_takes_the_next(
+    tmp_path: Path,
+) -> None:
+    """The request is ▶ and the result ■, shared by every lane; each branch point's choice is the
+    first step of a lane of its own (a1, b1, …), and the work inside the innermost branch takes
+    the next lane, its steps counted in it. With no branch point the steps are plain numbers."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => { const g = {given: 1}, b = {b: 1}, w = {q: 1}, d = {did: 1}, h = {held: 1},
+          r = {said: 1};
+          return {one: laneLabels([g, b, w, d, h, r]), two: laneLabels([g, b, b, w, d, r]),
+            none: laneLabels([g, w, d, r])}; })()""",
+    )
+    assert shown["one"] == ["▶", "a1", "b1", "b2", "b3", "■"]
+    assert shown["two"] == ["▶", "a1", "b1", "c1", "c2", "■"]
+    assert shown["none"] == ["▶", "1", "2", "■"]
+
+
+@needs_node
+def test_off_the_story_s_path_a_body_fades_and_l_shows_it_in_full(tmp_path: Path) -> None:
+    """Under the story's path every body off it fades, its state ring with it, unless it is
+    hovered or selected; l (and the turn panel's button) shows every body in full, and again
+    fades them. Under a policy lineage nothing fades until l is pressed."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    expression = """(() => { S.view = "gravity"; S.turn = 0; S.res = null; render(); const L = gvL;
+      const a = (id) => +gvOvA(L, L.byId.get(id)).toFixed(2), out = {};
+      const btn = () => { const m = /data-gvact="lin"[^>]*>([^<]*)</.exec(
+        document.getElementById("gvov").innerHTML); return m && m[1]; };
+      out.fades = gvFades(L); out.on = a("d:urgency"); out.off = a("q:tone");
+      out.button = btn();
+      L.hov = L.byId.get("q:tone"); out.hovered = a("q:tone"); L.hov = null;
+      gvKey({key: "l", target: document.getElementById("gvc")});
+      out.full = [gvFades(L), a("q:tone")]; out.after = gvLinLabel();
+      gvAct("lin"); out.again = [gvFades(L), a("q:tone")]; GV.lin = false;
+      return out; })()"""
+    shown = _run(page(doc, [showcase.policy_free()]), tmp_path, expression)
+    assert shown["fades"] is True
+    assert shown["on"] == 1
+    assert shown["off"] < 0.2
+    assert shown["hovered"] > 0.9
+    assert shown["button"] == "show everything in full (l)"
+    assert shown["full"][0] is False
+    assert shown["full"][1] > 0.9
+    assert shown["after"] == "fade what is off the path (l)"
+    assert shown["again"][0] is True
+    named = _run(
+        page({"t.json": showcase.stored("decided.record")}, [DESIGN]), tmp_path, expression
+    )
+    assert named["fades"] is False  # a policy lineage: nothing fades by default
+    assert named["button"] is None
+
+
+@needs_node
+def test_a_record_with_no_read_keeps_gravity_as_it_was(tmp_path: Path) -> None:
+    """A record that names no policy and no hop, as one before format 12 that names no read,
+    has no story's path: nothing is lit, fades, or wears a number, and every body shows as it
+    did."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => { S.view = "gravity"; S.turn = 0; S.res = null; render(); const L = gvL;
+          const t = curTurn(); for (const e of t.idx.all) e.hops = [];
+          L.ov = null; gvOverlay(L, t); gvOvPanel(L); gvDraw(L);
+          return {hops: L.ov.hops.length, root: L.ov.root, story: L.ov.story, badges: L.badges,
+            fades: gvFades(L), a: L.nodes.map((n) => +gvOvA(L, n).toFixed(2)),
+            panel: document.getElementById("gvov").innerHTML.includes('data-gvact="lin"')}; })()""",
+    )
+    assert (shown["hops"], shown["root"], shown["story"], shown["badges"]) == (0, None, None, [])
+    assert shown["fades"] is False
+    assert shown["panel"] is False
+    assert min(shown["a"]) > 0.4  # every entry reached, or the untested target, as before
+
+
+@needs_node
+def test_turn_marks_each_ref_the_story_names_with_its_step_s_number(tmp_path: Path) -> None:
+    """In Turn the story's chip for each step's key body carries the step's badge; the chips
+    above the story and further down the page carry none."""
+    doc = {"decided.json": showcase.policy_free_record("decided")}
+    shown = _run(
+        page(doc, [showcase.policy_free()]),
+        tmp_path,
+        """(() => { S.view = "turn"; S.turn = 0; S.res = null; drawView();
+          const h = document.getElementById("vTurn").innerHTML, w = h.indexOf("What happened");
+          return {story: h.match(/<ol class="story">[\\s\\S]*?<\\/ol>/)[0], head: h.slice(0, w),
+            rest: h.slice(h.indexOf("</section>", w)), badge: BADGE}; })()""",
+    )
+    sb = '<span class="sb" data-n="{}" title="step {} of the story"></span>'
+    story = shown["story"]
+    assert 'data-ref="q:urgent"' in story
+    assert "q:urgent</button>" + sb.format(1, 1) in story
+    assert "t:ticket</button>" + sb.format(2, 2) in story
+    assert "data-n=" not in shown["head"]
+    assert "data-n=" not in shown["rest"]
+    assert shown["badge"] is None  # cleared once Turn is drawn
