@@ -1,6 +1,6 @@
 [project]
 name = "ommat"
-version = "0.5.1"
+version = "0.6.0"
 description = "Gather evidence from a judgement model onto a blackboard, fire the rules, and record the turn so it replays."
 dynamic = ["readme"]
 license = "MIT"
@@ -112,11 +112,11 @@ path = "README.md"
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '!\[([^\]]*)\]\((?!https?://|#|mailto:)(\S+?)\)'
-replacement = '![\1](https://raw.githubusercontent.com/CRSiegfried/ommat/v0.5.1/\2)'
+replacement = '![\1](https://raw.githubusercontent.com/CRSiegfried/ommat/v0.6.0/\2)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\[([^\]]*)\]\((?!https?://|#|mailto:)(\S+?)\)'
-replacement = '[\1](https://github.com/CRSiegfried/ommat/blob/v0.5.1/\2)'
+replacement = '[\1](https://github.com/CRSiegfried/ommat/blob/v0.6.0/\2)'
 
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/tests", "/docs", "/*.md", "/LICENSE", "/scripts", "/skills"]
