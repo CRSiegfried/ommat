@@ -4,6 +4,8 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
 ### Added
 
 - The lens's Turn view opens with the verdict and a What happened section, before what the turn was given. The section holds the story below and, for a record naming no policy, a menu of its end rules from which the reader picks the result. It defaults to the end rule with the largest upstream, and the pick is kept in the link as `res`.
@@ -289,7 +291,8 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
 - `load` refuses decision tables, policy tables, data rules, plan declarations, candidate sets, candidate-valued label sets and grounded declarations.
 - No state carries from one turn to the next.
 
-[Unreleased]: https://github.com/CRSiegfried/ommat/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/CRSiegfried/ommat/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/CRSiegfried/ommat/releases/tag/v0.6.0
 [0.5.1]: https://github.com/CRSiegfried/ommat/releases/tag/v0.5.1
 [0.5.0]: https://github.com/CRSiegfried/ommat/releases/tag/v0.5.0
 [0.4.0]: https://github.com/CRSiegfried/ommat/releases/tag/v0.4.0
