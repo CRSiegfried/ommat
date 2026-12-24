@@ -381,8 +381,8 @@ def _pair(span: idia.Span) -> tuple[int, int]:
 
 
 def _lines(sid: str, response: idia.Response) -> list[str]:
-    """The source's lines: each failed attempt, each failed wire request with its status and
-    message, then each warning, in the order idia gives them."""
+    """The source's lines: each failed attempt, each failed wire request with its status,
+    message and diagnosis, then each warning, in the order idia gives them."""
     lines: list[str] = []
     for outcome in response.outcomes:
         for attempt in outcome.failed_attempts:
@@ -399,7 +399,8 @@ def _lines(sid: str, response: idia.Response) -> list[str]:
 def _error(error: idia.ProviderError) -> str:
     status = "" if error.status_code is None else f" status {error.status_code}"
     request = "" if error.request_id is None else f" request {error.request_id}"
-    return f"{type(error).__name__}{status}{request}: {error.message}"
+    diagnosis = "" if error.diagnosis is None else f" (diagnosis: {error.diagnosis})"
+    return f"{type(error).__name__}{status}{request}: {error.message}{diagnosis}"
 
 
 _NAMES = {"snapshot": "revision", "versions": "runtime", "prompt_sent": "prompt"}

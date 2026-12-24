@@ -789,9 +789,23 @@ def test_a_retry_the_deadline_cannot_fit_is_timed_out_with_the_attempts_error() 
 
 
 def test_a_credential_error_is_raised() -> None:
-    early = ProviderError("HTTP 401: no", status_code=401)
+    early = ProviderError("HTTP 401: no", status_code=401, holds_for_leaf=True)
     binding, _ = built(replying(early))
     assert code(call(binding, source()), "q:triage/hazard") == "raised"
+
+
+def test_an_errors_diagnosis_follows_its_message_in_the_line() -> None:
+    spent = ProviderError(
+        "HTTP 402: no", status_code=402, holds_for_leaf=True, diagnosis="the credits are spent"
+    )
+    binding, _ = built(replying(spent))
+    result = call(binding, source())
+    assert code(result, "q:triage/hazard") == "raised"
+    said = "ProviderError status 402: HTTP 402: no (diagnosis: the credits are spent)"
+    assert result.warnings == (
+        f"triage: failed-attempt: {said}",
+        f"triage: no answer for q:triage/hazard: {said}",
+    )
 
 
 def test_a_source_providing_nothing_is_asked_nothing() -> None:
