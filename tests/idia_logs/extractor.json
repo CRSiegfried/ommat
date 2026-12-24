@@ -1,5 +1,5 @@
 {
-  "format": 5,
+  "format": 6,
   "name": "cloudflare-clairic",
   "model": "clairic",
   "enabled_features": [],

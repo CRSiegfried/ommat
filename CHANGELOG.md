@@ -4,6 +4,12 @@ All notable changes to ommat are recorded here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- The `idia` extra takes idia 0.5, `idia>=0.5,<0.6`, where it took 0.4. **Breaking** for a caller on idia 0.4, which this range no longer admits. Under idia 0.5 a `Dispatcher` stops a plan on an error its leaf marks `holds_for_leaf`, where it stopped on a 401 or 403, and `SystemOne` asks `jev-1.16.0` by default.
+- `oracle_binding` writes idia 0.5's `diagnosis` of a failed request or attempt after its message in the line, as ` (diagnosis: ...)`, where the error holds one.
+- ommat's recorded idia logs are idia's format 6, brought up from format 5 by idia's `upgrade_log`; the stored turn replays with no finding.
+
 ## [0.6.0] - 2026-12-05
 
 ### Added
